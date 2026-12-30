@@ -4,7 +4,7 @@ Storyloom is a local-first desktop app for **AI roleplay, character chat, and in
 
 Run local language models with llama.cpp or MLX, generate images and audio, and give characters memories across conversations. Storyloom supports optional external providers and the Model Context Protocol (MCP). You choose your models. No model weights are bundled.
 
-[Run the desktop app](#app) · [Use the CLI](#cli) · [English help](ui/help/en-US/) · [Brazilian Portuguese help](ui/help/pt-BR/) · [Responsible use](#responsible-use)
+[Run the desktop app](#app) · [Use the CLI](#cli) · [Read the help](ui/help/en-US/) · [Responsible use](#responsible-use)
 
 ## Features
 
@@ -23,7 +23,7 @@ Run local language models with llama.cpp or MLX, generate images and audio, and 
 - Local storage for chats and profiles. Review external model permissions in Settings → Safety.
 - Optional conversation models from an API provider or from Claude Code, Codex, and Grok Build, set up in three steps under Models › Conversation
 - No telemetry
-- Help on the far-left rail under Settings, in English and Brazilian Portuguese, with question-mark links on the less obvious screens
+- Help on the far-left rail under Settings, with question-mark links on the less obvious screens
 
 See the [development guide](AGENTS.md) and [help and translation rules](docs/help-rule.md) before contributing.
 
