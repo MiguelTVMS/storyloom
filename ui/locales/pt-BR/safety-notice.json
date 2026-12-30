@@ -1,0 +1,17 @@
+{
+  "title": "Antes de começar",
+  "intro": "Você é responsável pelo que cria e compartilha com este aplicativo.",
+  "points": [
+    "Deepfakes: não crie nem compartilhe imagens, vídeos ou áudios que mostrem falsamente uma pessoa real dizendo ou fazendo o que ela não fez.",
+    "Imagens íntimas sem consentimento: não crie imagens íntimas ou de nudez de ninguém sem o consentimento dessa pessoa.",
+    "Violência sexual: não crie conteúdo que retrate agressão ou abuso sexual.",
+    "Conteúdo sexual envolvendo menores de idade: nunca o crie de nenhuma forma, inclusive em imagens sintéticas ou desenhadas."
+  ],
+  "law": "Usos ilegais, inclusive certos deepfakes, podem ter consequências civis ou penais.",
+  "software": "O Storyloom não inclui pesos de modelos de IA. Você escolhe os modelos e serviços e deve seguir os termos de cada um. Confira as permissões de modelos externos em Configurações → Segurança. As verificações avaliam os pedidos, sem analisar os pixels gerados.",
+  "forks": "O projeto não controla nem endossa forks de terceiros. As proteções dessas versões podem ser diferentes.",
+  "safeguards": "Personagens menores de idade, imagens de menores e resultados incertos da proteção são bloqueados por padrão. Ajuste cada opção em Configurações → Segurança. Imagens sexuais ou íntimas de menores são sempre proibidas. As verificações podem falhar. Consulte Ajuda → Avisos legais.",
+  "acknowledge": "Entendo e concordo",
+  "refused": "Imagem não gerada: {reason}",
+  "help": "Saiba mais"
+}

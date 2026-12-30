@@ -1,0 +1,312 @@
+name: macOS distribution
+
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Output: artifacts only, a draft GitHub release, or a published GitHub release"
+        required: true
+        default: artifacts
+        type: choice
+        options:
+          - artifacts
+          - draft
+          - publish
+
+permissions:
+  contents: read
+
+concurrency:
+  group: distribution-main
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  verify:
+    name: Tests and coverage
+    if: github.ref == 'refs/heads/main'
+    runs-on: macos-15
+    timeout-minutes: 90
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '22'
+
+      - name: Check version and existing releases
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_MODE: ${{ inputs.release }}
+        run: |
+          cargo metadata --no-deps --offline --format-version 1 > "$RUNNER_TEMP/metadata.json"
+          node <<'NODE'
+          const fs = require('fs');
+          const version = JSON.parse(fs.readFileSync('src-tauri/tauri.conf.json', 'utf8')).version;
+          const metadata = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/metadata.json', 'utf8'));
+          if (!/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-[0-9A-Za-z.-]+)?$/.test(version)) {
+            throw new Error(`Unsupported release version: ${version}`);
+          }
+          for (const pkg of metadata.packages) {
+            if (pkg.version !== version) {
+              throw new Error(`${pkg.name} is ${pkg.version}, but the Tauri app is ${version}`);
+            }
+          }
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `version=${version}\ntag=v${version}\n`);
+          NODE
+          RELEASE_TAG="v$(node -p "require('./src-tauri/tauri.conf.json').version")"
+
+          case "$RELEASE_MODE" in
+            artifacts) ;;
+            draft|publish)
+              tags=$(gh api --paginate "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$RELEASE_TAG" --jq '.[].ref')
+              releases=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].tag_name')
+              if grep -Fxq "refs/tags/$RELEASE_TAG" <<< "$tags" || grep -Fxq "$RELEASE_TAG" <<< "$releases"; then
+                echo "::error::$RELEASE_TAG already exists. Update the app version before creating another release."
+                exit 1
+              fi
+              ;;
+            *)
+              echo "::error::Unknown release mode: $RELEASE_MODE"
+              exit 1
+              ;;
+          esac
+
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable --profile minimal --component llvm-tools-preview
+          rustup default stable
+
+      - name: Install coverage tool
+        uses: taiki-e/install-action@b36b4e6350e00acc48a8ae693c5e5a637a0b4786 # v2
+        with:
+          tool: cargo-llvm-cov
+
+      - name: Run existing local CI
+        run: node scripts/local-ci.mjs
+
+      - name: Require coverage above 90 percent
+        run: |
+          cargo llvm-cov report --json --summary-only --output-path "$RUNNER_TEMP/rust-coverage.json"
+          (
+            cd ui
+            node --test --experimental-test-coverage --test-coverage-lines=90 \
+              --test-coverage-include=*.js --test-coverage-exclude=tests/** \
+              --test-reporter=lcov --test-reporter-destination="$RUNNER_TEMP/ui-coverage.lcov" \
+              tests/ui.test.js
+          )
+          node <<'NODE'
+          const fs = require('fs');
+          const path = require('path');
+          const rust = JSON.parse(fs.readFileSync(path.join(process.env.RUNNER_TEMP, 'rust-coverage.json'), 'utf8'));
+          const lines = rust.data[0].totals.lines;
+          const lcov = fs.readFileSync(path.join(process.env.RUNNER_TEMP, 'ui-coverage.lcov'), 'utf8');
+          let uiTotal = 0;
+          let uiCovered = 0;
+          for (const line of lcov.split(/\r?\n/)) {
+            if (line.startsWith('LF:')) uiTotal += Number(line.slice(3));
+            if (line.startsWith('LH:')) uiCovered += Number(line.slice(3));
+          }
+          for (const [name, covered, total] of [
+            ['Rust', lines.covered, lines.count],
+            ['UI', uiCovered, uiTotal],
+          ]) {
+            console.log(`${name}: ${covered}/${total} lines covered`);
+            if (!(total > 0 && covered * 100 > total * 90)) {
+              throw new Error(`${name} line coverage must be above 90 percent`);
+            }
+          }
+          NODE
+
+  build:
+    name: Build ${{ matrix.platform }}
+    needs: verify
+    if: github.ref == 'refs/heads/main'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos-aarch64
+            runner: macos-15
+            bundle: dmg
+            extension: .dmg
+          - platform: macos-x86_64
+            runner: macos-15-intel
+            bundle: dmg
+            extension: .dmg
+    env:
+      BUNDLE: ${{ matrix.bundle }}
+      EXTENSION: ${{ matrix.extension }}
+      PLATFORM: ${{ matrix.platform }}
+      VERSION: ${{ needs.verify.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '22'
+
+      - name: Install Tauri CLI
+        run: |
+          npm install --prefix "$RUNNER_TEMP/tauri-cli" --no-audit --no-fund @tauri-apps/cli@2.13.1
+
+      - name: Build ad-hoc signed package
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const path = require('path');
+          const { spawnSync } = require('child_process');
+
+          const cli = path.join(process.env.RUNNER_TEMP, 'tauri-cli', 'node_modules', '@tauri-apps', 'cli', 'tauri.js');
+          function tauri(args) {
+            const result = spawnSync(process.execPath, [cli, ...args], { stdio: 'inherit' });
+            if (result.error) throw result.error;
+            if (result.status !== 0) process.exit(result.status ?? 1);
+          }
+
+          // Ad-hoc signing lets Apple Silicon launch the app without an Apple developer certificate.
+          const config = JSON.stringify({
+            bundle: { macOS: { signingIdentity: '-', hardenedRuntime: false } },
+          });
+          tauri(['build', '--ci', '--config', config, '--bundles', process.env.BUNDLE, '--', '--locked']);
+
+          const dir = path.join('target', 'release', 'bundle', process.env.BUNDLE);
+          const extension = process.env.EXTENSION;
+          const files = fs.readdirSync(dir).filter(file => file.endsWith(extension));
+          if (files.length !== 1) {
+            throw new Error(`Expected one ${extension} package in ${dir}, found ${files.length}`);
+          }
+          fs.mkdirSync('dist', { recursive: true });
+          const output = `storyloom-${process.env.VERSION}-${process.env.PLATFORM}${extension}`;
+          fs.copyFileSync(path.join(dir, files[0]), path.join('dist', output));
+          NODE
+
+      - name: Verify packaged app signature and architecture
+        run: |
+          mount="$RUNNER_TEMP/storyloom-dmg"
+          mkdir -p "$mount"
+          trap 'hdiutil detach "$mount" -quiet || true' EXIT
+          hdiutil attach "dist/storyloom-${VERSION}-${PLATFORM}.dmg" -readonly -nobrowse -noautoopen -mountpoint "$mount"
+          app="$mount/Storyloom.app"
+          test -d "$app"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          codesign --display --verbose=2 "$app" 2>&1 | tee "$RUNNER_TEMP/signature.txt"
+          grep -Fxq 'Signature=adhoc' "$RUNNER_TEMP/signature.txt"
+          expected="${PLATFORM#macos-}"
+          if [[ "$expected" == aarch64 ]]; then expected=arm64; fi
+          actual=$(lipo -archs "$app/Contents/MacOS/storyloom-app")
+          if [[ "$actual" != "$expected" ]]; then
+            echo "::error::Expected $expected binary, found $actual"
+            exit 1
+          fi
+          hdiutil detach "$mount"
+          trap - EXIT
+
+      - name: Upload package
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: storyloom-${{ matrix.platform }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
+          overwrite: true
+
+  release:
+    name: Create GitHub release
+    needs: [verify, build]
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == 'refs/heads/main' &&
+      (inputs.release == 'draft' || inputs.release == 'publish')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ needs.verify.outputs.tag }}
+      VERSION: ${{ needs.verify.outputs.version }}
+      RELEASE_MODE: ${{ inputs.release }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: storyloom-*
+          path: dist
+          merge-multiple: true
+
+      - name: Verify packages and create release
+        run: |
+          expected=(
+            "storyloom-${VERSION}-macos-aarch64.dmg"
+            "storyloom-${VERSION}-macos-x86_64.dmg"
+          )
+          for file in "${expected[@]}"; do
+            if [[ ! -s "dist/$file" ]]; then
+              echo "::error::Missing package: $file"
+              exit 1
+            fi
+          done
+          if [[ $(find dist -maxdepth 1 -type f | wc -l) -ne 2 ]]; then
+            echo "::error::Unexpected release files"
+            exit 1
+          fi
+
+          tags=$(gh api --paginate "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$TAG" --jq '.[].ref')
+          releases=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].tag_name')
+          if grep -Fxq "refs/tags/$TAG" <<< "$tags" || grep -Fxq "$TAG" <<< "$releases"; then
+            echo "::error::$TAG already exists. Update the app version before creating another release."
+            exit 1
+          fi
+
+          (
+            cd dist
+            sha256sum "${expected[@]}" > SHA256SUMS
+            sha256sum --check SHA256SUMS
+          )
+
+          cat > "$RUNNER_TEMP/release-notes.md" <<'NOTES'
+          These macOS packages use ad-hoc signing and are not notarized. macOS may warn before opening them. If macOS blocks the app, use Open Anyway in System Settings > Privacy & Security.
+
+          The app provides software, not models. Download models and model runners separately. Illegal use, including deepfakes, is punishable under the law where you live.
+          NOTES
+
+          flags=(--draft)
+          prerelease=false
+          if [[ "${VERSION%%.*}" == "0" || "$VERSION" == *-* ]]; then
+            prerelease=true
+            flags+=(--prerelease)
+          fi
+
+          gh release create "$TAG" dist/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Storyloom $TAG" \
+            --notes-file "$RUNNER_TEMP/release-notes.md" \
+            --generate-notes \
+            "${flags[@]}"
+
+          if [[ "$RELEASE_MODE" == "publish" ]]; then
+            if [[ "$prerelease" == true ]]; then
+              gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest=false
+            else
+              gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false
+            fi
+          fi

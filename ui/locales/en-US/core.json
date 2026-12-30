@@ -1,0 +1,64 @@
+{
+  "safety": {
+    "minor": "sexual content involving a minor or a childlike character is not allowed.",
+    "nonConsensual": "non-consensual intimate content is not allowed.",
+    "sexualViolence": "sexual violence is not allowed.",
+    "referencePhoto": "a photo of a real person cannot be used as a reference for sexual or intimate images.",
+    "minorProfiles": "Profiles under 18 are disabled in Settings → Safety.",
+    "invalidAge": "Use a whole number of years for age or leave it blank.",
+    "minorImages": "images of minors are disabled in Settings → Safety.",
+    "unknownAge": "an intimate image requires a clear adult age on the profile.",
+    "guardUncertain": "the content guard was unsure. Try clarifying the image request.",
+    "guardFlagged": "the content guard flagged this request without a recognized category.",
+    "guardFailed": "the content guard model could not check this request ({detail}). Check the model under Models, in Content guard."
+  },
+  "helper": {
+    "chatName": "Setup",
+    "noModel": "No text model is installed. You can pick one in [Conversation](storyloom://models/setups/conversation).",
+    "confirm": "Please confirm {tool}{detail}. Reply yes to continue or no to cancel.",
+    "replyLanguage": "Reply in English.",
+    "done": "Done.",
+    "cancelled": "Cancelled.",
+    "yes": "yes, y, confirm, ok",
+    "no": "no, n, cancel",
+    "deleted": "Deleted.",
+    "installed": "{name} is installed.",
+    "downloadCancelled": "The download was cancelled.",
+    "reindexed": {
+      "$plural": "count",
+      "one": "Reindexed {count} memory.",
+      "other": "Reindexed {count} memories."
+    },
+    "mcpAccessReady": "Done. The connection details are in [MCP access]({link}).",
+    "failed": "That action did not finish: {error}"
+  },
+  "links": {
+    "profile": "Profile",
+    "chat": "Chat",
+    "memoryBank": "Memory bank",
+    "model": "Model",
+    "help": "Help",
+    "aliases": {
+      "profiles": "profile",
+      "gallery": "gallery image photo",
+      "chats": "chat conversation",
+      "memory": "memory bank",
+      "models": "model part",
+      "help": "help"
+    }
+  },
+  "names": {
+    "chat": "{user} and {ai}",
+    "branch": "{name} branch",
+    "copy": "{name} copy"
+  },
+  "oauth": {
+    "signedIn": "Signed in. You can close this tab.",
+    "cancelled": "Sign-in was cancelled.",
+    "unrelated": "This page is not part of the current sign-in."
+  },
+  "permissions": {
+    "microphone": "Storyloom listens while you speak to type a message.",
+    "localNetwork": "Storyloom finds and connects to other computers you allow on your local network."
+  }
+}

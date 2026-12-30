@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<title>Storyloom</title>
+<defs>
+ <linearGradient id="ground" x2=".4" y2="1"><stop stop-color="#29374a"/><stop offset="1" stop-color="#0e1621"/></linearGradient>
+ <linearGradient id="thread" x2=".7" y2="1"><stop stop-color="#bfffe6"/><stop offset="1" stop-color="#4bcbb6"/></linearGradient>
+</defs>
+<rect x="2" y="2" width="124" height="124" rx="32" fill="url(#ground)" stroke="#48606a" stroke-width="2"/>
+<g fill="none" stroke-width="13" stroke-linecap="round">
+ <path stroke="#f6bd81" d="M27 86 82 31c16-16 32 6 18 20L47 104"/>
+ <path stroke="#172330" stroke-width="25" d="M46 51 84 76"/>
+ <path stroke="url(#thread)" d="M64 24H50C26 24 24 47 45 53l38 20c22 8 17 31-4 31H65"/>
+</g>
+</svg>

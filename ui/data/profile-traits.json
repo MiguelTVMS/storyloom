@@ -1,0 +1,36 @@
+{
+  "en-US": {
+    "gender": ["Woman", "Man", "Nonbinary"],
+    "build": ["Slim", "Average", "Athletic", "Stocky"],
+    "skin_tone": ["Fair", "Light", "Olive", "Tan", "Brown", "Deep brown"],
+    "hair_color": ["Black", "Dark brown", "Light brown", "Blond", "Auburn"],
+    "hair_style": ["Short and straight", "Short curls", "Shoulder-length and wavy", "Long and straight", "Long braids", "Tied back"],
+    "eye_color": ["Dark brown", "Light brown", "Hazel", "Green", "Blue"],
+    "face": ["Oval", "Round", "Square jaw", "Heart-shaped", "High cheekbones"],
+    "ancestry": ["Portuguese", "Brazilian", "West African", "East Asian", "South Asian", "Northern European"],
+    "facial_hair": ["None", "Light stubble", "Short beard", "Full beard", "Mustache"],
+    "eyebrows": ["Straight", "Arched", "Thick", "Thin"],
+    "nose": ["Straight", "Broad", "Narrow", "Aquiline"],
+    "lips": ["Full", "Thin", "Wide"],
+    "glasses": ["None", "Round glasses", "Rectangular glasses"],
+    "outfit": ["Plain shirt", "Wool coat", "Knit sweater", "Work jacket"],
+    "distinguishing_features": ["Freckles across the nose", "Small scar on the left eyebrow", "Mole on the right cheek", "Dimples when smiling", "Tattoo on the forearm", "Round glasses"]
+  },
+  "pt-BR": {
+    "gender": ["Mulher", "Homem", "Pessoa não binária"],
+    "build": ["Esguio", "Médio", "Atlético", "Robusto"],
+    "skin_tone": ["Muito clara", "Clara", "Oliva", "Bronzeada", "Marrom", "Marrom-escura"],
+    "hair_color": ["Preto", "Castanho-escuro", "Castanho-claro", "Loiro", "Ruivo"],
+    "hair_style": ["Curto e liso", "Curto e cacheado", "Ondulado na altura dos ombros", "Longo e liso", "Tranças longas", "Preso para trás"],
+    "eye_color": ["Castanho-escuros", "Castanho-claros", "Cor de mel", "Verdes", "Azuis"],
+    "face": ["Oval", "Redondo", "Queixo quadrado", "Em formato de coração", "Maçãs do rosto altas"],
+    "ancestry": ["Portuguesa", "Brasileira", "Africana ocidental", "Asiática oriental", "Sul-asiática", "Norte-europeia"],
+    "facial_hair": ["Nenhuma", "Barba por fazer", "Barba curta", "Barba cheia", "Bigode"],
+    "eyebrows": ["Retas", "Arqueadas", "Grossas", "Finas"],
+    "nose": ["Reto", "Largo", "Estreito", "Aquilino"],
+    "lips": ["Cheios", "Finos", "Largos"],
+    "glasses": ["Nenhum", "Óculos redondos", "Óculos retangulares"],
+    "outfit": ["Camisa simples", "Casaco de lã", "Suéter de tricô", "Jaqueta de trabalho"],
+    "distinguishing_features": ["Sardas no nariz", "Pequena cicatriz na sobrancelha esquerda", "Pinta na bochecha direita", "Covinhas ao sorrir", "Tatuagem no antebraço", "Óculos redondos"]
+  }
+}

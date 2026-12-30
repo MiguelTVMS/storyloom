@@ -1,0 +1,31 @@
+// The distribution workflow measures UI coverage from `ui.test.js` alone,
+// so that file loads every other suite from here.
+import "./assistant.test.js";
+import "./avatar-picker.test.js";
+import "./context-menu.test.js";
+import "./contextual-help.test.js";
+import "./conversation-setup.test.js";
+import "./core-errors.test.js";
+import "./download-resume.test.js";
+import "./help-registry.test.js";
+import "./image-parts.test.js";
+import "./language.test.js";
+import "./links.test.js";
+import "./mcp-access.test.js";
+import "./model-groups.test.js";
+import "./model-link.test.js";
+import "./model-readme.test.js";
+import "./model-settings.test.js";
+import "./recommended.test.js";
+import "./safety.test.js";
+import "./search-results.test.js";
+import "./model-options.test.js";
+import "./providers.test.js";
+import "./web-search.test.js";
+import "./hub-filters.test.js";
+import "./form-controls.test.js";
+import "./chat-profile-forms.test.js";
+import "./shared-forms.test.js";
+import "./ui-polish.test.js";
+import "./search-details.test.js";
+import "./appearance-attributes.test.js";

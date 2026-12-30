@@ -1,0 +1,22 @@
+[workspace]
+members = [
+  "crates/storyloom-core",
+  "crates/storyloom-cli",
+  "src-tauri",
+]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+authors = ["João Miguel Tabosa Vaz Marques Silva"]
+repository = "https://github.com/MiguelTVMS/storyloom"
+
+[workspace.dependencies]
+storyloom-core = { path = "crates/storyloom-core" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+rusqlite = { version = "0.32.1", features = ["bundled"] }
+sqlite-vec = "0.1.9"

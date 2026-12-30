@@ -1,0 +1,10 @@
+{
+  "default": "en-US",
+  "locales": [
+    { "id": "en-US", "name": "English (US)", "aliases": ["en"] },
+    { "id": "pt-BR", "name": "Português (Brasil)", "aliases": ["pt"] }
+  ],
+  "namespaces": ["app", "conversation", "safety-notice", "explanations", "core", "errors"],
+  "help": ["chats", "profiles", "memory", "gallery", "models", "model-setups", "downloads", "search", "settings", "links", "disclaimers"],
+  "reference": ["advanced-settings"]
+}

@@ -1,0 +1,889 @@
+{
+  "base": {
+    "locales/locales.json": {
+      "default": "en-US",
+      "locales": [
+        {
+          "id": "en-US",
+          "name": "English",
+          "aliases": [
+            "en"
+          ]
+        },
+        {
+          "id": "pt-BR",
+          "name": "Português",
+          "aliases": [
+            "pt"
+          ]
+        }
+      ],
+      "namespaces": [
+        "core"
+      ],
+      "help": [
+        "chats"
+      ],
+      "reference": [
+        "advanced-settings"
+      ]
+    },
+    "locales/en-US/core.json": {
+      "send": "Send",
+      "started": "Started {name}",
+      "models": {
+        "$plural": "count",
+        "one": "One model",
+        "other": "{count} models"
+      },
+      "alerts": {
+        "note": "Note"
+      },
+      "list": [
+        "A",
+        [
+          "B"
+        ]
+      ]
+    },
+    "locales/pt-BR/core.json": {
+      "send": "Enviar",
+      "started": "{name} iniciado",
+      "models": {
+        "$plural": "count",
+        "one": "{count} modelo",
+        "many": "{count} de modelos",
+        "other": "{count} modelos"
+      },
+      "alerts": {
+        "note": "Nota"
+      },
+      "list": [
+        "Á",
+        [
+          "Bê"
+        ]
+      ]
+    },
+    "help/en-US/chats.md": "# Chats {#chats}\n\n## Ação\n",
+    "help/pt-BR/chats.md": "# Conversas {#chats}\n\n## Acao\n",
+    "reference/en-US/advanced-settings.md": "# Advanced\n",
+    "reference/pt-BR/advanced-settings.md": "# Avançado\n"
+  },
+  "cases": [
+    {
+      "name": "complete",
+      "files": {},
+      "problems": []
+    },
+    {
+      "name": "empty",
+      "files": {
+        "locales/pt-BR/core.json": {
+          "send": "  ",
+          "started": "{name} iniciado",
+          "models": {
+            "$plural": "count",
+            "one": "{count} modelo",
+            "many": "{count} de modelos",
+            "other": "{count} modelos"
+          },
+          "alerts": {
+            "note": "Nota"
+          },
+          "list": [
+            "Á",
+            [
+              "Bê"
+            ]
+          ]
+        }
+      },
+      "problems": [
+        "[pt-BR] ui/locales/pt-BR/core.json: send: empty"
+      ]
+    },
+    {
+      "name": "missing",
+      "files": {
+        "locales/pt-BR/core.json": {
+          "send": "Enviar",
+          "started": "{name} iniciado",
+          "models": {
+            "$plural": "count",
+            "one": "{count} modelo",
+            "many": "{count} de modelos",
+            "other": "{count} modelos"
+          },
+          "alerts": {},
+          "list": [
+            "Á",
+            [
+              "Bê"
+            ]
+          ]
+        }
+      },
+      "problems": [
+        "[pt-BR] ui/locales/pt-BR/core.json: alerts.note: missing"
+      ]
+    },
+    {
+      "name": "extra",
+      "files": {
+        "locales/pt-BR/core.json": {
+          "send": "Enviar",
+          "started": "{name} iniciado",
+          "models": {
+            "$plural": "count",
+            "one": "{count} modelo",
+            "many": "{count} de modelos",
+            "other": "{count} modelos"
+          },
+          "alerts": {
+            "note": "Nota",
+            "tip": "Dica"
+          },
+          "list": [
+            "Á",
+            [
+              "Bê"
+            ]
+          ]
+        }
+      },
+      "problems": [
+        "[pt-BR] ui/locales/pt-BR/core.json: alerts.tip: not in en-US"
+      ]
+    },
+    {
+      "name": "list items",
+      "files": {
+        "locales/pt-BR/core.json": {
+          "send": "Enviar",
+          "started": "{name} iniciado",
+          "models": {
+            "$plural": "count",
+            "one": "{count} modelo",
+            "many": "{count} de modelos",
+            "other": "{count} modelos"
+          },
+          "alerts": {
+            "note": "Nota"
+          },
+          "list": [
+            "Á"
+          ]
+        }
+      },
+      "problems": [
+        "[pt-BR] ui/locales/pt-BR/core.json: list.1: missing"
+      ]
+    },
+    {
+      "name": "extra list item",
+      "files": {
+        "locales/pt-BR/core.json": {
+          "send": "Enviar",
+          "started": "{name} iniciado",
+          "models": {
+            "$plural": "count",
+            "one": "{count} modelo",
+            "many": "{count} de modelos",
+            "other": "{count} modelos"
+          },
+          "alerts": {
+            "note": "Nota"
+          },
+          "list": [
+            "Á",
+            [
+              "Bê",
+              "Cê"
+            ]
+          ]
+        }
+      },
+      "problems": [
+        "[pt-BR] ui/locales/pt-BR/core.json: list.1.1: not in en-US"
+      ]
+    },
+    {
+      "name": "type",
+      "files": {
+        "locales/pt-BR/core.json": {
+          "send": [
+            "x"
+          ],
+          "started": "{name} iniciado",
+          "models": {
+            "$plural": "count",
+            "one": "{count} modelo",
+            "many": "{count} de modelos",
+            "other": "{count} modelos"
+          },
+          "alerts": {
+            "note": "Nota"
+          },
+          "list": [
+            "Á",
+            [
+              "Bê"
+            ]
+          ]
+        }
+      },
+      "problems": [
+        "[pt-BR] ui/locales/pt-BR/core.json: send: type differs from en-US"
+      ]
+    },
+    {
+      "name": "value",
+      "files": {
+        "locales/pt-BR/core.json": {
+          "send": 3,
+          "started": "{name} iniciado",
+          "models": {
+            "$plural": "count",
+            "one": "{count} modelo",
+            "many": "{count} de modelos",
+            "other": "{count} modelos"
+          },
+          "alerts": {
+            "note": "Nota"
+          },
+          "list": [
+            "Á",
+            [
+              "Bê"
+            ]
+          ]
+        }
+      },
+      "problems": [
+        "[pt-BR] ui/locales/pt-BR/core.json: send: unsupported value",
+        "[pt-BR] ui/locales/pt-BR/core.json: send: type differs from en-US"
+      ]
+    },
+    {
+      "name": "placeholders",
+      "files": {
+        "locales/pt-BR/core.json": {
+          "send": "Enviar",
+          "started": "{nome} iniciado",
+          "models": {
+            "$plural": "count",
+            "one": "{count} modelo",
+            "many": "{count} de modelos",
+            "other": "{count} modelos"
+          },
+          "alerts": {
+            "note": "Nota"
+          },
+          "list": [
+            "Á",
+            [
+              "Bê"
+            ]
+          ]
+        }
+      },
+      "problems": [
+        "[pt-BR] ui/locales/pt-BR/core.json: started: placeholders differ from en-US"
+      ]
+    },
+    {
+      "name": "plural count",
+      "files": {
+        "locales/pt-BR/core.json": {
+          "send": "Enviar",
+          "started": "{name} iniciado",
+          "models": {
+            "$plural": "n",
+            "one": "{count} modelo",
+            "other": "x"
+          },
+          "alerts": {
+            "note": "Nota"
+          },
+          "list": [
+            "Á",
+            [
+              "Bê"
+            ]
+          ]
+        }
+      },
+      "problems": [
+        "[pt-BR] ui/locales/pt-BR/core.json: models: plural count differs from en-US"
+      ]
+    },
+    {
+      "name": "plural placeholders",
+      "files": {
+        "locales/pt-BR/core.json": {
+          "send": "Enviar",
+          "started": "{name} iniciado",
+          "models": {
+            "$plural": "count",
+            "one": "Um",
+            "other": "Vários"
+          },
+          "alerts": {
+            "note": "Nota"
+          },
+          "list": [
+            "Á",
+            [
+              "Bê"
+            ]
+          ]
+        }
+      },
+      "problems": [
+        "[pt-BR] ui/locales/pt-BR/core.json: models: placeholders differ from en-US"
+      ]
+    },
+    {
+      "name": "plural forms",
+      "files": {
+        "locales/pt-BR/core.json": {
+          "send": "Enviar",
+          "started": "{name} iniciado",
+          "models": {
+            "$plural": "",
+            "one": "{count}",
+            "two": "x"
+          },
+          "alerts": {
+            "note": "Nota"
+          },
+          "list": [
+            "Á",
+            [
+              "Bê"
+            ]
+          ]
+        }
+      },
+      "problems": [
+        "[pt-BR] ui/locales/pt-BR/core.json: models: plural count name is empty",
+        "[pt-BR] ui/locales/pt-BR/core.json: models: missing plural other",
+        "[pt-BR] ui/locales/pt-BR/core.json: models: unexpected plural two",
+        "[pt-BR] ui/locales/pt-BR/core.json: models: plural count differs from en-US"
+      ]
+    },
+    {
+      "name": "empty plural",
+      "files": {
+        "locales/pt-BR/core.json": {
+          "send": "Enviar",
+          "started": "{name} iniciado",
+          "models": {
+            "$plural": "count",
+            "one": " ",
+            "other": "{count}"
+          },
+          "alerts": {
+            "note": "Nota"
+          },
+          "list": [
+            "Á",
+            [
+              "Bê"
+            ]
+          ]
+        }
+      },
+      "problems": [
+        "[pt-BR] ui/locales/pt-BR/core.json: models.one: empty"
+      ]
+    },
+    {
+      "name": "invalid json",
+      "files": {
+        "locales/pt-BR/core.json": "{"
+      },
+      "problems": [
+        "[pt-BR] ui/locales/pt-BR/core.json: invalid JSON"
+      ]
+    },
+    {
+      "name": "duplicate",
+      "files": {
+        "locales/pt-BR/core.json": "{\"send\":\"a\",\"s\\u0065nd\":\"b\",\"alerts\":[{\"x\":\"1\",\"x\":\"2\"}]}"
+      },
+      "problems": [
+        "[pt-BR] ui/locales/pt-BR/core.json: send: duplicate key",
+        "[pt-BR] ui/locales/pt-BR/core.json: alerts.0.x: duplicate key",
+        "[pt-BR] ui/locales/pt-BR/core.json: started: missing",
+        "[pt-BR] ui/locales/pt-BR/core.json: models: missing",
+        "[pt-BR] ui/locales/pt-BR/core.json: list: missing",
+        "[pt-BR] ui/locales/pt-BR/core.json: alerts: type differs from en-US"
+      ]
+    },
+    {
+      "name": "array catalog",
+      "files": {
+        "locales/pt-BR/core.json": []
+      },
+      "problems": [
+        "[pt-BR] ui/locales/pt-BR/core.json: catalog must be an object"
+      ]
+    },
+    {
+      "name": "missing namespace",
+      "files": {
+        "locales/pt-BR/core.json": null,
+        "locales/pt-BR/keep.txt": ""
+      },
+      "problems": [
+        "[pt-BR] ui/locales/pt-BR/core.json: missing file"
+      ]
+    },
+    {
+      "name": "missing folder",
+      "files": {
+        "locales/pt-BR/core.json": null
+      },
+      "problems": [
+        "[pt-BR] ui/locales/pt-BR: missing locale folder"
+      ]
+    },
+    {
+      "name": "stray",
+      "files": {
+        "locales/pt-BR/other.json": {},
+        "locales/fr-FR/core.json": {}
+      },
+      "problems": [
+        "[fr-FR] ui/locales/fr-FR: unlisted locale folder",
+        "[pt-BR] ui/locales/pt-BR/other.json: unregistered namespace"
+      ]
+    },
+    {
+      "name": "help missing",
+      "files": {
+        "help/pt-BR/chats.md": null
+      },
+      "problems": [
+        "[pt-BR] ui/help/pt-BR/chats.md: missing page"
+      ]
+    },
+    {
+      "name": "help empty",
+      "files": {
+        "help/pt-BR/chats.md": " \n"
+      },
+      "problems": [
+        "[pt-BR] ui/help/pt-BR/chats.md: empty page"
+      ]
+    },
+    {
+      "name": "help heading",
+      "files": {
+        "help/pt-BR/chats.md": "# C {#chat}\n#### no\n#no\n## Ação"
+      },
+      "problems": [
+        "[pt-BR] ui/help/pt-BR/chats.md: #chats: missing heading",
+        "[pt-BR] ui/help/pt-BR/chats.md: #chat: heading not in en-US"
+      ]
+    },
+    {
+      "name": "help order",
+      "files": {
+        "help/pt-BR/chats.md": "## acao\n# Conversas {#chats}"
+      },
+      "problems": [
+        "[pt-BR] ui/help/pt-BR/chats.md: heading order differs from en-US"
+      ]
+    },
+    {
+      "name": "reference missing",
+      "files": {
+        "reference/pt-BR/advanced-settings.md": null
+      },
+      "problems": [
+        "[pt-BR] ui/reference/pt-BR/advanced-settings.md: missing page"
+      ]
+    },
+    {
+      "name": "reference empty",
+      "files": {
+        "reference/en-US/advanced-settings.md": ""
+      },
+      "problems": [
+        "[en-US] ui/reference/en-US/advanced-settings.md: empty page"
+      ]
+    },
+    {
+      "name": "default",
+      "files": {
+        "locales/locales.json": {
+          "default": "pt-BR",
+          "locales": [
+            {
+              "id": "en-US",
+              "name": "English",
+              "aliases": [
+                "en"
+              ]
+            },
+            {
+              "id": "pt-BR",
+              "name": "Português",
+              "aliases": [
+                "pt"
+              ]
+            }
+          ],
+          "namespaces": [
+            "core"
+          ],
+          "help": [
+            "chats"
+          ],
+          "reference": [
+            "advanced-settings"
+          ]
+        }
+      },
+      "problems": [
+        "[manifest] ui/locales/locales.json: default: must be en-US"
+      ]
+    },
+    {
+      "name": "repeated locale",
+      "files": {
+        "locales/locales.json": {
+          "default": "en-US",
+          "locales": [
+            {
+              "id": "en-US",
+              "name": "English",
+              "aliases": [
+                "en"
+              ]
+            },
+            {
+              "id": "pt-BR",
+              "name": "Português",
+              "aliases": [
+                "pt"
+              ]
+            },
+            {
+              "id": "pt-BR",
+              "name": "Again"
+            },
+            {
+              "id": "en-us",
+              "name": "x"
+            }
+          ],
+          "namespaces": [
+            "core"
+          ],
+          "help": [
+            "chats"
+          ],
+          "reference": [
+            "advanced-settings"
+          ]
+        }
+      },
+      "problems": [
+        "[manifest] ui/locales/locales.json: pt-BR: repeated locale",
+        "[manifest] ui/locales/locales.json: en-us: repeated locale"
+      ]
+    },
+    {
+      "name": "lists",
+      "files": {
+        "locales/locales.json": {
+          "default": "en-US",
+          "locales": [
+            {
+              "id": "en-US",
+              "name": "English",
+              "aliases": [
+                "en"
+              ]
+            },
+            {
+              "id": "pt-BR",
+              "name": "Português",
+              "aliases": [
+                "pt"
+              ]
+            }
+          ],
+          "namespaces": [
+            "core"
+          ],
+          "help": [
+            "chats",
+            "chats",
+            "../x",
+            2
+          ],
+          "reference": null
+        }
+      },
+      "problems": [
+        "[manifest] ui/locales/locales.json: help.1: repeated chats",
+        "[manifest] ui/locales/locales.json: help.2: invalid name",
+        "[manifest] ui/locales/locales.json: help.3: must be text",
+        "[manifest] ui/locales/locales.json: reference: must be a list"
+      ]
+    },
+    {
+      "name": "locale entries",
+      "files": {
+        "locales/locales.json": {
+          "default": "en-US",
+          "locales": [
+            {
+              "id": "en-US",
+              "name": "English",
+              "aliases": [
+                "en"
+              ]
+            },
+            {
+              "id": "pt-BR",
+              "name": "Português",
+              "aliases": [
+                "pt"
+              ]
+            },
+            {
+              "name": "x"
+            }
+          ],
+          "namespaces": [
+            "core"
+          ],
+          "help": [
+            "chats"
+          ],
+          "reference": [
+            "advanced-settings"
+          ]
+        }
+      },
+      "problems": [
+        "[manifest] ui/locales/locales.json: locales.2.id: invalid locale id"
+      ]
+    },
+    {
+      "name": "no locales",
+      "files": {
+        "locales/locales.json": {
+          "default": "en-US",
+          "locales": null,
+          "namespaces": [
+            "core"
+          ],
+          "help": [
+            "chats"
+          ],
+          "reference": [
+            "advanced-settings"
+          ]
+        },
+        "locales/en-US/core.json": null,
+        "locales/pt-BR/core.json": null
+      },
+      "problems": [
+        "[manifest] ui/locales/locales.json: locales: must be a list",
+        "[manifest] ui/locales/locales.json: locales: en-US is not listed"
+      ]
+    },
+    {
+      "name": "no manifest",
+      "files": {
+        "locales/locales.json": null
+      },
+      "problems": [
+        "[manifest] ui/locales/locales.json: missing file"
+      ]
+    },
+    {
+      "name": "combined",
+      "files": {
+        "locales/pt-BR/core.json": {
+          "send": "",
+          "started": "{name} iniciado",
+          "models": {
+            "$plural": "count",
+            "one": "{count} modelo",
+            "many": "{count} de modelos",
+            "other": "{count} modelos"
+          },
+          "alerts": {
+            "note": "Nota"
+          },
+          "list": [
+            "Á",
+            [
+              "Bê"
+            ]
+          ]
+        },
+        "help/pt-BR/chats.md": "",
+        "reference/pt-BR/advanced-settings.md": null
+      },
+      "problems": [
+        "[pt-BR] ui/locales/pt-BR/core.json: send: empty",
+        "[pt-BR] ui/help/pt-BR/chats.md: empty page",
+        "[pt-BR] ui/reference/pt-BR/advanced-settings.md: missing page"
+      ]
+    },
+    {
+      "name": "odd locale",
+      "files": {
+        "locales/locales.json": {
+          "default": "en-US",
+          "locales": [
+            {
+              "id": "en-US",
+              "name": "English",
+              "aliases": [
+                "en"
+              ]
+            },
+            {
+              "id": "xx-XX",
+              "name": "",
+              "aliases": [
+                "en"
+              ]
+            }
+          ],
+          "namespaces": [],
+          "help": [],
+          "reference": []
+        },
+        "locales/en-US/core.json": null,
+        "locales/pt-BR/core.json": null
+      },
+      "problems": [
+        "[manifest] ui/locales/locales.json: xx-XX: missing name",
+        "[manifest] ui/locales/locales.json: xx-XX: no plural rule",
+        "[manifest] ui/locales/locales.json: en: repeated locale"
+      ]
+    },
+    {
+      "name": "scalars",
+      "files": {
+        "locales/en-US/core.json": {
+          "send": "Send",
+          "started": "Started {name}",
+          "models": {
+            "$plural": "count",
+            "one": "One model",
+            "other": "{count} models"
+          },
+          "alerts": {
+            "note": "Note"
+          },
+          "list": [
+            "A",
+            [
+              "B"
+            ]
+          ],
+          "n": {
+            "a": true,
+            "b": -1,
+            "c": 1.5,
+            "d": null
+          }
+        },
+        "locales/pt-BR/core.json": {
+          "send": "Enviar",
+          "started": "{name} iniciado",
+          "models": {
+            "$plural": "count",
+            "one": "{count} modelo",
+            "many": "{count} de modelos",
+            "other": "{count} modelos"
+          },
+          "alerts": {
+            "note": "Nota"
+          },
+          "list": [
+            "Á",
+            [
+              "Bê"
+            ]
+          ],
+          "n": {
+            "a": true,
+            "b": -1,
+            "c": 1.5,
+            "d": null
+          }
+        }
+      },
+      "problems": [
+        "[en-US] ui/locales/en-US/core.json: n.a: unsupported value",
+        "[en-US] ui/locales/en-US/core.json: n.b: unsupported value",
+        "[en-US] ui/locales/en-US/core.json: n.c: unsupported value",
+        "[en-US] ui/locales/en-US/core.json: n.d: unsupported value",
+        "[pt-BR] ui/locales/pt-BR/core.json: n.a: unsupported value",
+        "[pt-BR] ui/locales/pt-BR/core.json: n.b: unsupported value",
+        "[pt-BR] ui/locales/pt-BR/core.json: n.c: unsupported value",
+        "[pt-BR] ui/locales/pt-BR/core.json: n.d: unsupported value"
+      ]
+    },
+    {
+      "name": "plural unknown locale",
+      "files": {
+        "locales/locales.json": {
+          "default": "en-US",
+          "locales": [
+            {
+              "id": "en-US",
+              "name": "English",
+              "aliases": [
+                "en"
+              ]
+            },
+            {
+              "id": "xx-XX",
+              "name": "X"
+            }
+          ],
+          "namespaces": [
+            "core"
+          ],
+          "help": [],
+          "reference": []
+        },
+        "locales/pt-BR/core.json": null,
+        "locales/xx-XX/core.json": {
+          "send": "Send",
+          "started": "Started {name}",
+          "models": {
+            "$plural": "count",
+            "other": "{count}"
+          },
+          "alerts": {
+            "note": "Note"
+          },
+          "list": [
+            "A",
+            [
+              "B"
+            ]
+          ]
+        }
+      },
+      "problems": [
+        "[manifest] ui/locales/locales.json: xx-XX: no plural rule"
+      ]
+    }
+  ]
+}

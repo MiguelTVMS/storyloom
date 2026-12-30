@@ -1,0 +1,540 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Storyloom</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app" id="app">
+      <nav class="nav" aria-label="Main" data-i18n-aria="mainNavigation">
+        <div class="wordmark"><img src="storyloom.svg" width="36" height="36" alt="" /><span data-i18n="title">Storyloom</span></div>
+        <button id="nav-chats" class="nav-item active" type="button" data-view="chats"><span data-icon="chats"></span><span id="nav-chats-label" data-i18n="chats">Chats</span></button>
+        <button id="nav-profiles" class="nav-item" type="button" data-view="profiles"><span data-icon="persona"></span><span id="nav-profiles-label" data-i18n="profiles">Characters</span></button>
+        <button hidden id="nav-memory" class="nav-item" type="button" data-view="memory"><span data-icon="memory"></span><span id="nav-memory-label" data-i18n="memory">Memory</span></button>
+        <button id="nav-models" class="nav-item" type="button" data-view="models"><span data-icon="models"></span><span id="nav-models-label" data-i18n="models">Models</span></button>
+        <button id="preview-notices" class="nav-link" type="button" aria-label="Notification previews" data-i18n-aria="noticePreview" aria-haspopup="dialog"><span data-icon="bell"></span></button>
+        <button id="nav-assistant" class="nav-link" type="button" aria-haspopup="dialog" aria-controls="assistant-panel" aria-expanded="false"><span data-icon="assistant"></span><span id="nav-assistant-label" data-i18n="assistantNav">Assistant</span></button>
+        <button id="preview-theme" class="nav-link" type="button" aria-label="Switch theme preview" data-i18n-aria="previewTheme"><span data-icon="theme"></span></button>
+        <button id="nav-settings" class="nav-item" type="button" data-view="settings"><span data-icon="settings"></span><span id="nav-settings-label" data-i18n="settings">Settings</span></button>
+        <button id="nav-help" class="nav-item" type="button" data-view="help"><span data-icon="help"></span><span id="nav-help-label" data-i18n="helpNav">Help</span></button>
+        <button id="open-links" class="nav-link" type="button" aria-haspopup="dialog" aria-keyshortcuts="Control+L Meta+L"><span data-icon="link"></span><span id="open-links-label">Links</span></button>
+      </nav>
+
+      <main class="workspace">
+        <h1 id="title" class="visually-hidden" data-i18n="title">Storyloom</h1>
+
+        <section id="view-chats" class="screen chats-screen" aria-labelledby="nav-chats-label">
+          <aside class="rail" id="chat-rail">
+            <div class="rail-top">
+              <div class="screen-title">
+                <h2 id="chats-heading" data-i18n="chats">Chats</h2>
+                <p hidden id="subtitle" data-i18n="subtitle">Local role play chat</p>
+              </div>
+              <button id="new-chat" class="primary icon-button round" type="button" title="New chat" aria-label="New chat"></button>
+            </div>
+            <div id="new-chat-form" class="new-chat-form" data-form="new-chat" hidden></div>
+            <div class="search-field" data-form="chat-search"></div>
+            <button type="button" class="icon-button quiet filter-toggle" aria-expanded="false" aria-controls="chat-filters" data-i18n-aria="chatFilters" data-i18n-title="chatFilters"><span data-icon="filter"></span></button>
+            <div hidden id="chat-filters" class="chips" role="group" aria-label="Chat filters" data-i18n-aria="chatFilters">
+              <button id="filter-all" class="chip" type="button" data-filter="all" aria-pressed="true" data-i18n="filterAll">All</button>
+              <button id="filter-waiting" class="chip" type="button" data-filter="waiting" aria-pressed="false" data-i18n="filterWaiting">No reply yet</button>
+              <button id="filter-images" class="chip" type="button" data-filter="images" aria-pressed="false" data-i18n="filterImages">Images</button>
+            </div>
+            <div id="chat-list" class="chat-list"></div>
+            <p id="empty-chats" class="note" hidden data-i18n="emptyChats"></p>
+            <p id="preview-note" class="note" hidden data-i18n="previewNote"></p>
+            <div id="rail-stats" class="rail-stats" aria-live="polite">
+              <button id="memory-circle" class="memory-circle" type="button" hidden aria-label="Model memory" title="Model memory"></button>
+              <button class="rail-stat" type="button" data-stat="memory" aria-label="Memory" title="Memory"><span data-icon="ram"></span><svg class="stat-trend" viewBox="0 0 60 18" aria-hidden="true"><path/></svg><span class="rail-stat-value" id="rail-memory-value">—</span></button>
+              <button class="rail-stat" type="button" data-stat="cpu" aria-label="CPU" title="CPU"><span data-icon="cpu"></span><svg class="stat-trend" viewBox="0 0 60 18" aria-hidden="true"><path/></svg><span class="rail-stat-value" id="rail-cpu-value">—</span></button>
+              <button class="rail-stat" type="button" data-stat="gpu" aria-label="GPU" title="GPU"><span data-icon="gpu"></span><svg class="stat-trend" viewBox="0 0 60 18" aria-hidden="true"><path/></svg><span class="rail-stat-value" id="rail-gpu-value">—</span></button>
+              <button class="rail-stat" type="button" data-stat="models" aria-label="Models" title="Models"><span data-icon="models"></span><span class="rail-stat-value" id="rail-models-value">—</span></button>
+            </div>
+          </aside>
+          <div class="splitter" data-split="chat_rail" role="separator" aria-orientation="vertical" aria-label="Resize chat list" tabindex="0" data-i18n-aria="resizeChatList"></div>
+
+          <div class="stage">
+            <header class="screen-header">
+              <span id="conversation-members" class="group-avatars" hidden></span>
+              <div id="conversation-avatar" class="avatar small" aria-hidden="true"></div>
+              <img id="conversation-avatar-image" class="avatar small" alt="" hidden data-i18n-aria="openImage" data-i18n-title="openImage" />
+              <div class="screen-title">
+                <h2 id="conversation-heading">Conversation</h2>
+                <p id="conversation-detail" class="accent"></p>
+              </div>
+              <button class="icon-button quiet help-link" type="button" data-help-topic="chats" data-help-section="what-it-is" title="Open help" aria-label="Open help"></button>
+              <button id="delete-chat" class="icon-button quiet" type="button" title="Delete chat" aria-label="Delete chat" hidden></button>
+              <button id="toggle-chat-settings" class="icon-button quiet" type="button" title="Chat settings" aria-label="Chat settings" aria-controls="chat-settings" aria-expanded="false"></button>
+              <button id="toggle-panel" class="icon-button quiet" type="button" title="Hide the side panel" aria-label="Hide the side panel" aria-controls="character-panel" aria-expanded="true"></button>
+            </header>
+            <div id="chat-settings" class="chat-settings" data-form="chat-settings" hidden></div>
+            <p id="mock-banner" class="mock-banner" hidden data-i18n="mockActive"></p>
+            <section id="chat-welcome" hidden>
+              <span data-icon="chats"></span>
+              <h2 data-i18n="chats">Chats</h2>
+              <p class="note" id="chat-welcome-note"></p>
+              <button type="button" class="primary" id="chat-welcome-action"></button>
+            </section>
+            <div id="messages" class="messages"></div>
+            <div class="composer" data-form="composer"></div>
+          </div>
+
+          <div class="splitter" data-split="chat_panel" data-invert="true" role="separator" aria-orientation="vertical" aria-label="Resize character panel" tabindex="0" data-i18n-aria="resizeCharacterPanel"></div>
+          <aside class="side-panel character" id="character-panel" aria-labelledby="character-heading">
+            <header class="panel-top">
+              <h2 id="character-heading" class="panel-title" data-i18n="character">Character</h2>
+              <button id="hide-panel" class="icon-button quiet" type="button" title="Hide the side panel" aria-label="Hide the side panel"></button>
+            </header>
+            <div class="panel-body">
+              <p id="character-empty" class="note" data-i18n="emptyCharacter"></p>
+              <div id="character-body" class="character-body" hidden>
+                <div id="character-avatar" class="avatar" aria-hidden="true">M</div>
+                <img id="character-avatar-image" class="avatar" alt="" hidden data-i18n-aria="openImage" data-i18n-title="openImage" />
+                <h3 id="character-name" class="character-name"></h3>
+                <p id="character-relationship" class="relationship"></p>
+                <dl id="character-about" class="facts">
+                  <div>
+                    <dt id="character-description-label" data-i18n="description">Description</dt>
+                    <dd id="character-description"></dd>
+                  </div>
+                </dl>
+                <dl id="character-facts" class="facts"></dl>
+              </div>
+              <section id="memory-panel" class="memory-panel" aria-labelledby="history-search-label">
+                <p id="empty-history" class="note" hidden data-i18n="noHistoryResults"></p>
+                <div id="history-results" class="stack results"></div>
+              </section>
+            </div>
+          </aside>
+        </section>
+
+        <section id="view-profiles" class="screen profiles-screen" aria-labelledby="nav-profiles-label" hidden>
+          <aside class="rail" id="profile-rail">
+            <div class="rail-top">
+              <h2 id="profiles-heading" data-i18n="profiles">Characters</h2>
+              <button id="new-profile" class="primary icon-button round" type="button" title="New profile" aria-label="New profile"></button>
+            </div>
+            <div class="search-field">
+              <span data-icon="search"></span>
+              <input id="character-search" type="search" data-i18n-aria="searchCharacters" aria-label="Search characters" />
+            </div>
+            <button type="button" class="icon-button quiet filter-toggle" aria-expanded="false" aria-controls="profile-filters" data-i18n-aria="profileFilters" data-i18n-title="profileFilters"><span data-icon="filter"></span></button>
+            <div hidden id="profile-filters" class="chips" role="group" aria-label="Profile kind" data-i18n-aria="profileFilters">
+              <button id="profile-filter-all" class="chip" type="button" data-kind="all" aria-pressed="true" data-i18n="filterAll">All</button>
+              <button id="profile-filter-user" class="chip" type="button" data-kind="user" aria-pressed="false" data-i18n="userKind">User</button>
+              <button id="profile-filter-ai" class="chip" type="button" data-kind="ai" aria-pressed="false" data-i18n="aiKind">AI</button>
+            </div>
+            <div id="profile-list" class="item-list"></div>
+            <p id="empty-profiles" class="note" hidden></p>
+          </aside>
+          <div class="splitter" data-split="profile_rail" role="separator" aria-orientation="vertical" aria-label="Resize profile list" tabindex="0" data-i18n-aria="resizeProfileList"></div>
+
+          <div class="stage" id="profile-main">
+            <header class="screen-header">
+              <span id="profile-heading-avatar" hidden></span>
+              <div class="screen-title">
+                <h2 id="profile-title">New character</h2>
+                <p id="profile-subtitle"></p>
+              </div>
+              <button class="icon-button quiet help-link" type="button" data-help-topic="profiles" data-help-section="what-it-is" title="Open help" aria-label="Open help"></button>
+              <button id="preview-profile" type="button" data-i18n="previewPrompt">Preview prompt</button>
+              <button id="copy-profile" class="icon-button quiet" type="button" title="Copy" aria-label="Copy"></button>
+              <button id="delete-profile" class="icon-button quiet" type="button" title="Delete profile" aria-label="Delete profile" hidden></button>
+              <button id="save-profile" class="primary" type="button" data-i18n="saveProfile">Save profile</button>
+            </header>
+            <div class="panel-view">
+              <input id="profile-id" type="hidden" />
+              <div class="card identity" id="profile-identity">
+                <div class="identity-photo">
+                  <button id="profile-photo" class="profile-photo" type="button" aria-expanded="false" aria-controls="profile-photo-manage" title="Manage photo" aria-label="Manage photo">
+                    <span id="profile-initials" class="avatar" aria-hidden="true"></span>
+                    <img id="profile-form-avatar" class="avatar" alt="" hidden />
+                  </button>
+                  <div id="profile-photo-manage" class="profile-photo-manage" data-form="profile-photo" hidden></div>
+                </div>
+                <div class="identity-fields" data-form="profile-identity"></div>
+              </div>
+              <div class="tabs" id="profile-tabs" role="tablist" aria-labelledby="profile-title">
+                <button id="profile-tab-personality" class="tab" type="button" role="tab" data-tab="personality" aria-selected="false" aria-controls="profile-panel-personality" tabindex="-1" data-i18n="tabPersonality">Personality</button>
+                <button id="profile-tab-physical" class="tab active" type="button" role="tab" data-tab="physical" aria-selected="true" aria-controls="profile-panel-physical" data-i18n="tabPhysical">Physical</button>
+                <button id="profile-tab-writing" class="tab" type="button" role="tab" data-tab="writing" aria-selected="false" aria-controls="profile-panel-writing" tabindex="-1" data-i18n="tabWriting">Writing style</button>
+                <button id="profile-tab-gallery" class="tab" type="button" role="tab" data-tab="gallery" aria-selected="false" aria-controls="profile-panel-gallery" tabindex="-1" data-i18n="tabGallery">Gallery</button>
+                <button id="profile-tab-memory" class="tab" type="button" role="tab" data-tab="memory" aria-selected="false" aria-controls="profile-panel-memory" tabindex="-1" data-i18n="memory">Memory</button>
+                <button id="profile-tab-options" class="tab" type="button" role="tab" data-tab="options" aria-selected="false" aria-controls="profile-panel-options" tabindex="-1" data-i18n="tabConversation">Conversation</button>
+              </div>
+              <div id="profile-panel-physical" class="tab-panel" role="tabpanel" aria-labelledby="profile-tab-physical" data-form="profile-physical"></div>
+              <div id="profile-panel-personality" class="tab-panel" role="tabpanel" aria-labelledby="profile-tab-personality" data-form="profile-personality" hidden></div>
+              <div id="profile-panel-writing" class="tab-panel" role="tabpanel" aria-labelledby="profile-tab-writing" data-form="profile-writing" hidden></div>
+              <div id="profile-panel-gallery" class="tab-panel" role="tabpanel" aria-labelledby="profile-tab-gallery" hidden>
+                <div class="group-top">
+                  <div class="stack gallery-notes">
+                    <p id="gallery-note" class="note"></p>
+                    <p id="gallery-base-note" class="note" data-i18n="galleryBaseNote"></p>
+                  </div>
+                  <button class="icon-button quiet help-link" type="button" data-help-topic="gallery" data-help-section="what-it-is" title="Open help" aria-label="Open help"></button>
+                </div>
+                <section id="gallery-reference-group" class="gallery-group" data-gallery-group="reference" aria-labelledby="gallery-reference-title">
+                  <div class="gallery-group-head">
+                    <h3 id="gallery-reference-title" class="group-title" data-i18n="priorityHeading">Reference</h3>
+                    <span class="note" id="reference-count"></span>
+                  </div>
+                  <p class="note" id="gallery-order"></p>
+                  <div id="gallery-reference-grid" class="gallery-grid"></div>
+                  <p id="gallery-reference-empty" class="note" data-i18n="galleryReferenceEmpty">Drag images here to use them as references.</p>
+                </section>
+                <section id="gallery-all-group" class="gallery-group" data-gallery-group="all" aria-labelledby="gallery-all-title">
+                  <div class="gallery-group-head" data-form="gallery-upload">
+                    <h3 id="gallery-all-title" class="group-title" data-i18n="galleryAll">All media</h3>
+                  </div>
+                  <div class="editor-pills" id="media-filters"></div>
+                  <div id="gallery-grid" class="gallery-grid" role="group" aria-labelledby="gallery-all-title"></div>
+                </section>
+              </div>
+              <div id="profile-panel-memory" class="tab-panel" role="tabpanel" aria-labelledby="profile-tab-memory" hidden></div>
+              <div id="profile-panel-options" class="tab-panel" role="tabpanel" aria-labelledby="profile-tab-options" hidden>
+                <section id="profile-options" class="section" aria-labelledby="profile-tab-options">
+                  <div class="group-top">
+                    <p id="profile-options-note" class="note"></p>
+                    <button class="icon-button quiet help-link" type="button" data-help-topic="profiles" data-help-section="conversation-tab" title="Open help" aria-label="Open help"></button>
+                  </div>
+                  <div class="rows" id="profile-bank-row" data-form="profile-bank"></div>
+                  <div id="persona-details" class="persona-details" data-form="profile-persona"></div>
+                  <div data-form="profile-images"></div>
+                </section>
+              </div>
+            </div>
+          </div>
+
+          <div class="splitter" data-split="profile_panel" data-invert="true" role="separator" aria-orientation="vertical" aria-label="Resize profile summary" tabindex="0" data-i18n-aria="resizeProfileSummary"></div>
+          <aside class="side-panel" id="profile-details" aria-labelledby="profile-details-heading">
+            <header class="panel-top">
+              <h2 id="profile-details-heading" class="panel-title" data-i18n="profileSummary">Summary</h2>
+            </header>
+            <div class="panel-body">
+              <div class="character-body">
+                <div id="profile-portrait" class="avatar" aria-hidden="true"></div>
+                <img id="profile-avatar-preview" class="avatar" alt="" hidden data-i18n-aria="openImage" data-i18n-title="openImage" />
+                <h3 id="profile-summary-name" class="character-name"></h3>
+                <p id="profile-summary-kind" class="relationship"></p>
+                <dl id="profile-summary" class="facts"></dl>
+              </div>
+            </div>
+          </aside>
+        </section>
+
+        <section id="view-memory" class="screen memory-screen" aria-labelledby="nav-memory-label" hidden>
+          <aside class="rail" id="memory-rail">
+            <div class="rail-top">
+              <h2 id="memory-heading" data-i18n="memory">Memory</h2>
+              <button id="new-bank" class="primary icon-button round" type="button" title="New bank" aria-label="New bank"></button>
+            </div>
+            <div id="bank-list" class="item-list"></div>
+          </aside>
+          <div class="splitter" data-split="memory_rail" role="separator" aria-orientation="vertical" aria-label="Resize memory banks" tabindex="0" data-i18n-aria="resizeMemory"></div>
+          <div class="stage" id="memory-main">
+            <header class="screen-header">
+              <div class="screen-title">
+                <h2 id="bank-title">Memory bank</h2>
+                <p id="bank-subtitle"></p>
+              </div>
+              <button class="icon-button quiet help-link" type="button" data-help-topic="memory" data-help-section="what-it-is" title="Open help" aria-label="Open help"></button>
+              <button id="rename-bank" class="icon-button quiet" type="button" title="Rename" aria-label="Rename"></button>
+              <button id="copy-bank" class="icon-button quiet" type="button" title="Copy" aria-label="Copy"></button>
+              <button id="delete-bank" class="icon-button quiet" type="button" title="Delete" aria-label="Delete"></button>
+            </header>
+            <div class="panel-view" data-form="memory"></div>
+          </div>
+        </section>
+
+        <section id="view-models" class="screen models-screen" aria-labelledby="nav-models-label" hidden>
+          <aside class="rail" id="model-rail">
+            <div class="rail-top">
+              <h2 id="models-heading" data-i18n="models">Models</h2>
+              <button class="icon-button quiet help-link" type="button" data-help-topic="models" data-help-section="what-it-is" title="Open help" aria-label="Open help"></button>
+            </div>
+            <nav id="model-tools" class="model-list rail-links" aria-labelledby="models-heading">
+              <h3 data-i18n="modelCapabilitiesHeading">Capabilities</h3>
+              <div id="models" class="model-types"></div>
+              <button type="button" class="rail-link" id="assistant-model-link"><span data-icon="assistant"></span><span data-i18n="assistantNav">Assistant</span></button>
+              <h3 data-i18n="modelManagementHeading">Management</h3>
+              <button id="open-providers" class="rail-link" type="button" data-panel="providers"><span data-icon="link"></span><span id="open-providers-label" data-i18n="providers">Providers</span></button>
+              <button id="open-downloads" class="rail-link" type="button" data-panel="downloads"><span data-icon="downloads"></span><span id="open-downloads-label" data-i18n="downloadsLabel">Model files</span></button>
+              <button id="open-runners" class="rail-link" type="button" data-panel="runners"><span data-icon="runners"></span><span id="open-runners-label" data-i18n="runners">Runners</span></button>
+              <button id="open-hardware" class="rail-link" type="button" data-panel="hardware"><span data-icon="hardware"></span><span id="open-hardware-label" data-i18n="hardware">Hardware</span></button>
+            </nav>
+          </aside>
+          <div class="splitter" data-split="model_rail" role="separator" aria-orientation="vertical" aria-label="Resize model list" tabindex="0" data-i18n-aria="resizeModelList"></div>
+
+          <div class="stage" id="assistant-model-panel" hidden>
+            <header class="screen-header">
+              <div class="screen-title"><h2 data-i18n="assistantNav">Assistant</h2></div>
+              <button type="button" class="primary" id="save-assistant-model" data-i18n="saveSettings">Save settings</button>
+            </header>
+            <div class="panel-view">
+              <label class="setting"><span class="setting-text"><strong data-i18n="assistantModel">Assistant model</strong>
+                <span class="note" data-i18n="assistantModelNote"></span></span><span class="assistant-picker" data-form="assistant-model"></span></label>
+              <p class="note" id="assistant-model-current"></p>
+            </div>
+          </div>
+          <div class="stage" id="model-panel">
+            <header class="screen-header">
+              <div class="screen-title">
+                <h2 id="model-title">Models</h2>
+                <p id="model-subtitle"></p>
+              </div>
+              <button id="model-page-help" class="icon-button quiet help-link" type="button" data-help-topic="model-setups" data-help-section="how-to-use" title="Open help" aria-label="Open help"></button>
+              <button id="image-model-help" class="icon-button quiet help-link" type="button" data-help-topic="models" data-help-section="image-parts" title="Open help" aria-label="Open help" hidden></button>
+              <button id="open-search" class="icon-button" type="button" title="Search models" aria-label="Search models"></button>
+              <div id="download-controls" class="download-controls">
+                <button id="download-model" class="icon-button primary" type="button" title="Download" aria-label="Download"></button>
+                <button id="pause-download" class="icon-button" type="button" title="Pause" aria-label="Pause" hidden></button>
+                <button id="stop-download" class="icon-button" type="button" title="Stop" aria-label="Stop" hidden></button>
+                <button id="resume-download" class="primary icon-button" type="button" title="Resume" aria-label="Resume" hidden></button>
+                <button id="cancel-download" class="icon-button" type="button" title="Cancel" aria-label="Cancel" hidden></button>
+              </div>
+            </header>
+            <p id="download-status" class="note download-status" hidden></p>
+            <p id="model-missing" class="note download-status" hidden></p>
+            <div class="panel-view">
+              <section class="section" id="model-info" aria-labelledby="model-info-heading">
+                <h3 id="model-info-heading" class="section-title" data-i18n="modelInfo">Information</h3>
+                <dl id="model-facts" class="facts inline"></dl>
+              </section>
+              <section id="model-config" class="section" aria-labelledby="model-config-heading">
+                <h3 id="model-config-heading" class="section-title" data-i18n="modelConfig">Configuration</h3>
+                <div id="model-tabs" class="tabs"></div>
+                <div id="model-setups" class="model-setups" data-form="model-setup"></div>
+              </section>
+              <section id="image-parts" class="section" aria-labelledby="image-parts-heading" hidden>
+                <div class="group-top">
+                  <h3 id="image-parts-heading" class="section-title" data-i18n="imageParts">Image model parts</h3>
+                  <button class="icon-button quiet help-link" type="button" data-help-topic="models" data-help-section="image-parts" title="Open help" aria-label="Open help"></button>
+                </div>
+                <p id="image-parts-note" class="note"></p>
+                <div id="image-parts-list" class="rows"></div>
+              </section>
+            </div>
+          </div>
+
+          <div class="stage" id="providers-panel" hidden>
+            <header class="screen-header">
+              <div class="screen-title">
+                <h2 id="providers-heading" data-i18n="providers">Providers</h2>
+                <p id="providers-note" class="note" data-i18n="providersNote"></p>
+              </div>
+              <button class="icon-button quiet help-link" type="button" data-help-topic="models" data-help-section="providers" title="Open help" aria-label="Open help"></button>
+            </header>
+            <div class="panel-view" data-form="providers"></div>
+          </div>
+
+          <div class="stage" id="downloads-panel" hidden>
+            <header class="screen-header">
+              <div class="screen-title">
+                <h2 id="downloads-heading" data-i18n="downloadsLabel">Model files</h2>
+                <p id="downloads-note" class="note" data-i18n="downloadsNote"></p>
+              </div>
+              <button class="icon-button quiet help-link" type="button" data-help-topic="downloads" data-help-section="how-to-use" title="Open help" aria-label="Open help"></button>
+            </header>
+            <div class="panel-view">
+              <p id="downloaded-models-space" class="note"></p>
+              <div id="model-filters" class="chips" role="group" aria-label="Model capabilities" data-i18n-aria="modelCapabilities" data-form="model-filters"></div>
+              <div id="download-list" class="download-list"></div>
+              <p id="downloads-empty" class="note" data-i18n="downloadsEmpty"></p>
+              <section class="section" aria-labelledby="downloaded-models-heading">
+                <h3 id="downloaded-models-heading" class="section-title" data-i18n="downloadedModels">Files already here</h3>
+                <div id="downloaded-models" class="download-list"></div>
+                <p id="downloaded-models-empty" class="note" data-i18n="downloadedModelsEmpty"></p>
+              </section>
+              <section class="section" aria-labelledby="missing-models-heading">
+                <h3 id="missing-models-heading" class="section-title" data-i18n="missingModels">Files a setup still needs</h3>
+                <div id="missing-models" class="download-list"></div>
+                <p id="missing-models-empty" class="note" data-i18n="missingModelsEmpty"></p>
+              </section>
+            </div>
+          </div>
+
+          <div class="stage" id="search-panel" hidden>
+            <header class="screen-header">
+              <button id="search-back" class="icon-button quiet" type="button" title="Back to the model" aria-label="Back to the model"></button>
+              <div class="screen-title"><h2 id="search-label">Model Search</h2><p id="search-scope" class="note"></p></div>
+              <button class="icon-button quiet help-link" type="button" data-help-topic="search" data-help-section="how-to-choose" title="Open help" aria-label="Open help"></button>
+              <button id="search-downloads" class="icon-button" type="button" title="Model files" aria-label="Model files"></button>
+            </header>
+            <div class="panel-view">
+              <div class="group" data-form="search"></div>
+              <div class="editor-line search-count">
+                <strong data-i18n="resultHeading">Results</strong>
+                <span id="results-total" class="note" aria-live="polite"></span>
+              </div>
+              <div class="search-layout">
+                <div id="search-results" class="search-results"></div>
+                <div class="splitter" data-split="search_results" role="separator" aria-orientation="vertical" aria-label="Resize search results" tabindex="0" data-i18n-aria="resizeSearchResults"></div>
+                <div id="search-detail" class="search-detail">
+                  <p id="search-detail-empty" class="note" data-i18n="searchSelect">Select a model to see details and download options.</p>
+                  <div id="search-choice" class="search-choice" hidden>
+                    <h3 id="search-choice-name"></h3>
+                    <p id="search-choice-provider" class="note"></p>
+                    <p id="search-choice-stats" class="note" hidden></p>
+                    <p id="search-choice-action"></p>
+                    <p id="search-choice-description" class="note" hidden></p>
+                    <p id="search-choice-price" hidden></p>
+                    <div class="actions">
+                      <button id="search-use" class="icon-button primary" type="button" title="Use this model" aria-label="Use this model"></button>
+                    </div>
+                    <h4 id="search-choice-heading" data-i18n="searchDetails">Details</h4>
+                    <dl id="search-choice-facts" class="facts inline"></dl>
+                  </div>
+                  <div id="search-detail-body" hidden>
+                    <h3 id="search-detail-name"></h3>
+                    <p id="search-detail-id" class="note"></p>
+                    <p id="search-detail-stats" class="note"></p>
+                    <div class="search-detail-actions" data-form="search-download"></div>
+                    <div class="group-top search-option-top">
+                      <p id="search-option-meta" class="note"></p>
+                      <button class="icon-button quiet help-link" type="button" data-help-topic="search" data-help-section="download-options" title="Open help" aria-label="Open help"></button>
+                    </div>
+                    <p id="search-terms" class="license-terms" hidden><span data-terms></span> <a href="" target="_blank" rel="noopener"></a></p>
+                    <h4 id="search-details-heading" data-i18n="searchDetails">Details</h4>
+                    <dl id="search-detail-facts" class="facts inline"></dl>
+                    <div id="search-readme-box">
+                      <div class="group-top search-readme-top">
+                        <h4 id="search-readme-heading" data-i18n="searchReadme">README</h4>
+                        <button class="icon-button quiet help-link" type="button" data-help-topic="search" data-help-section="readme" title="Open help" aria-label="Open help"></button>
+                      </div>
+                      <article id="search-readme" class="search-readme" aria-labelledby="search-readme-heading"></article>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="stage" id="runners-panel" hidden>
+            <header class="screen-header"><div class="screen-title"><h2 id="runners-heading" data-i18n="runners">Runners</h2></div><button class="icon-button quiet help-link" type="button" data-help-topic="models" data-help-section="runners" title="Open help" aria-label="Open help"></button></header>
+            <div class="panel-view">
+              <p id="runners-need-local" class="note" data-i18n="runnersNeedLocal" hidden></p>
+              <div id="runners" class="rows"></div>
+              <div class="group">
+                <h3 id="mock-heading" class="group-title" data-i18n="mockModels">Mock models</h3>
+                <div class="rows" data-form="mocks"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="stage" id="hardware-panel" hidden>
+            <header class="screen-header"><div class="screen-title"><h2 id="hardware-heading" data-i18n="hardware">Hardware</h2></div><button class="icon-button quiet help-link" type="button" data-help-topic="models" data-help-section="hardware" title="Open help" aria-label="Open help"></button></header>
+            <div class="panel-view" data-form="hardware"></div>
+          </div>
+
+          <div id="setup-help-splitter" class="splitter" data-split="model_panel" data-invert="true" role="separator" aria-orientation="vertical" aria-label="Resize page help" tabindex="0"></div>
+          <aside class="side-panel" id="setup-help" aria-labelledby="setup-help-heading">
+            <header class="panel-top">
+              <h2 id="setup-help-heading" class="panel-title">How to use this page</h2>
+              <button id="setup-help-link" class="icon-button quiet help-link" type="button" data-help-topic="model-setups" data-help-section="setup-explanations" title="Open help" aria-label="Open help"></button>
+            </header>
+            <div id="setup-help-list" class="panel-body settings-help-list"></div>
+          </aside>
+        </section>
+
+        <section id="view-settings" class="screen settings-screen" aria-labelledby="nav-settings-label" hidden>
+          <nav class="rail" id="settings-categories" aria-labelledby="settings-heading">
+            <div class="rail-top">
+              <h2 id="settings-heading" data-i18n="settings">Settings</h2>
+            </div>
+            <div class="rail-links">
+              <button id="settings-category-appearance" class="rail-link" type="button" data-category="appearance" data-i18n="appearance">Appearance</button>
+              <button id="settings-category-conversation" class="rail-link" type="button" data-category="conversation" data-i18n="conversation">Conversation</button>
+              <button hidden id="settings-category-responses" class="rail-link" type="button" data-category="responses" data-i18n="responseSettings">Response types and length</button>
+              <button hidden id="settings-category-model" class="rail-link" type="button" data-category="model" data-i18n="categoryModelDefaults">Model defaults</button>
+              <button id="settings-category-memory" class="rail-link" type="button" data-category="memory" data-i18n="categoryMemoryInstructions">Memory instructions</button>
+              <button id="settings-category-search" class="rail-link active" type="button" data-category="search" aria-current="true" data-i18n="webSearch">Web search</button>
+              <button id="settings-category-mcp" class="rail-link" type="button" data-category="mcp">MCP access</button>
+              <button id="settings-category-safety" class="rail-link" type="button" data-category="safety" data-i18n="categorySafety">Safety</button>
+              <button id="settings-category-advanced" class="rail-link" type="button" data-category="advanced" data-i18n="categoryAdvanced">Advanced</button>
+            </div>
+          </nav>
+          <div class="splitter" data-split="settings_rail" role="separator" aria-orientation="vertical" aria-label="Resize settings list" tabindex="0" data-i18n-aria="resizeSettingsList"></div>
+
+          <div class="stage" id="settings-stage">
+            <header class="screen-header" id="settings-header">
+              <div class="screen-title"><h2 id="settings-title">Web search</h2></div>
+              <button id="settings-page-help" class="icon-button quiet help-link" type="button" data-help-topic="settings" data-help-section="web-search" title="Open help" aria-label="Open help"></button>
+            </header>
+            <div id="settings-form" class="panel-view settings-view" data-form="settings"></div>
+            <footer id="settings-footer" class="settings-footer" data-form="settings-footer"></footer>
+          </div>
+          <div id="settings-help-splitter" class="splitter" data-split="settings_panel" data-invert="true" role="separator" aria-orientation="vertical" aria-label="Resize page help" tabindex="0"></div>
+          <aside class="side-panel" id="settings-help" aria-labelledby="settings-help-heading">
+            <header class="panel-top">
+              <h2 id="settings-help-heading" class="panel-title">How to use this page</h2>
+              <button id="settings-help-link" class="icon-button quiet help-link" type="button" data-help-topic="settings" data-help-section="web-search" title="Open help" aria-label="Open help"></button>
+            </header>
+            <div id="settings-help-list" class="panel-body settings-help-list"></div>
+          </aside>
+        </section>
+
+        <section id="view-help" class="screen help-screen" aria-labelledby="nav-help-label" hidden>
+          <div id="help-view" class="help-view">
+            <div class="help-nav" id="help-nav" aria-labelledby="help-topics-heading">
+              <h3 id="help-topics-heading" class="group-title" data-i18n="helpTopics">Help topics</h3>
+              <nav id="help-topics" class="help-topics" aria-labelledby="help-topics-heading"></nav>
+            </div>
+            <div class="splitter" data-split="help_nav" role="separator" aria-orientation="vertical" aria-label="Resize help topics" tabindex="0" data-i18n-aria="resizeHelp"></div>
+            <article id="help-article" class="help-article"></article>
+          </div>
+        </section>
+
+        <p id="status" class="status visually-hidden" role="status"></p>
+        <dialog id="app-modal" class="app-modal" aria-labelledby="app-modal-text" hidden>
+          <p id="app-modal-text"></p>
+          <div class="app-modal-bar">
+            <button id="app-modal-help" class="icon-button quiet help-link" type="button" data-help-topic="settings" data-help-section="messages" title="Open help" aria-label="Open help" hidden></button>
+            <div id="app-modal-actions" class="actions"></div>
+          </div>
+        </dialog>
+      </main>
+    </div>
+    <div id="assistant-panel" class="assistant assistant-panel" hidden></div>
+    <dialog id="link-dialog" class="app-modal link-dialog" aria-labelledby="link-dialog-title">
+      <header class="group-top">
+        <h2 id="link-dialog-title" class="panel-title">App link</h2>
+        <button class="icon-button quiet help-link" type="button" data-help-topic="links" data-help-section="how-to-use" title="Open help" aria-label="Open help"></button>
+      </header>
+      <p id="link-dialog-note" class="note"></p>
+      <label class="field"><span id="link-input-label">Paste or type a link</span><input id="link-input" type="text" autocomplete="off" spellcheck="false" placeholder="storyloom://settings" aria-describedby="link-dialog-error" /></label>
+      <p id="link-dialog-error" class="advanced-error" role="alert" hidden></p>
+      <div class="app-modal-bar">
+        <button id="link-close" class="icon-button quiet" type="button" title="Close" aria-label="Close"></button>
+        <button id="link-copy" class="icon-button" type="button" title="Copy link" aria-label="Copy link"></button>
+        <button id="link-go" class="primary icon-button" type="button" title="Open link" aria-label="Open link"></button>
+      </div>
+    </dialog>
+    <dialog id="avatar-picker" class="app-modal avatar-picker" aria-labelledby="avatar-picker-title">
+      <header class="group-top">
+        <h2 id="avatar-picker-title" class="panel-title">Choose from gallery</h2>
+        <button id="avatar-picker-help" class="icon-button quiet help-link" type="button" data-help-topic="profiles" data-help-section="profile-photo" title="Open help" aria-label="Open help"></button>
+        <button id="avatar-picker-close" class="icon-button quiet" type="button" title="Close" aria-label="Close"></button>
+      </header>
+      <p id="avatar-picker-note" class="note" role="status"></p>
+      <div id="avatar-picker-grid" class="gallery-grid avatar-picker-grid"></div>
+    </dialog>
+    <dialog id="safety-notice" class="app-modal safety-notice" aria-labelledby="safety-title">
+      <h2 id="safety-title" class="panel-title">Before you start</h2>
+      <p id="safety-intro"></p>
+      <ul id="safety-points"></ul>
+      <p id="safety-law" class="safety-law"></p>
+      <p id="safety-software"></p>
+      <p id="safety-forks"></p>
+      <p id="safety-safeguards" class="note"></p>
+      <p id="safety-error" class="advanced-error" role="alert" hidden></p>
+      <div class="app-modal-bar">
+        <button id="safety-acknowledge" class="primary" type="button">I understand and agree</button>
+      </div>
+    </dialog>
+    <dialog id="chat-media-viewer" class="chat-media-viewer" aria-labelledby="chat-media-viewer-title" hidden></dialog>
+    <div id="app-notifications" class="app-notifications" aria-live="polite" hidden></div>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

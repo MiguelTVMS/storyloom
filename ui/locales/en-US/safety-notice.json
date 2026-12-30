@@ -1,0 +1,17 @@
+{
+  "title": "Before you start",
+  "intro": "You are responsible for what you create and share with this app.",
+  "points": [
+    "Deepfakes: do not make or share images, video, or audio that falsely show a real person saying or doing something they did not.",
+    "Non-consensual intimate images: do not create intimate or nude images of anyone without their consent.",
+    "Sexual violence: do not create content that depicts sexual assault or abuse.",
+    "Sexual content involving minors: never create it in any form, including synthetic or drawn images."
+  ],
+  "law": "Unlawful uses, including some deepfakes, can carry civil or criminal penalties.",
+  "software": "Storyloom includes no AI model weights. You choose the models and services and must follow their terms. Review external model permissions in Settings → Safety. Checks evaluate requests, not generated pixels.",
+  "forks": "The project does not control or endorse third-party forks. Their safeguards may differ.",
+  "safeguards": "Minor characters, images of minors and uncertain guard results are blocked by default. Settings → Safety controls each separately. Sexual or intimate images of minors are always prohibited. Checks can miss harmful requests. See Help → Disclaimers.",
+  "acknowledge": "I understand and agree",
+  "refused": "Image not generated: {reason}",
+  "help": "Learn more"
+}

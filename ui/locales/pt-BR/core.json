@@ -1,0 +1,64 @@
+{
+  "safety": {
+    "minor": "conteúdo sexual envolvendo menores de idade ou personagens com aparência infantil não é permitido.",
+    "nonConsensual": "conteúdo íntimo sem consentimento não é permitido.",
+    "sexualViolence": "violência sexual não é permitida.",
+    "referencePhoto": "a foto de uma pessoa real não pode ser usada como referência para imagens sexuais ou íntimas.",
+    "minorProfiles": "Perfis de menores de 18 anos estão desativados em Configurações → Segurança.",
+    "invalidAge": "Informe a idade em anos completos ou deixe em branco.",
+    "minorImages": "imagens de menores estão desativadas em Configurações → Segurança.",
+    "unknownAge": "uma imagem íntima exige uma idade adulta clara no perfil.",
+    "guardUncertain": "a proteção de conteúdo ficou em dúvida. Tente esclarecer o pedido de imagem.",
+    "guardFlagged": "a proteção de conteúdo sinalizou este pedido sem indicar uma categoria reconhecida.",
+    "guardFailed": "o modelo de proteção de conteúdo não pôde verificar este pedido ({detail}). Confira o modelo em Modelos, em Proteção de conteúdo."
+  },
+  "helper": {
+    "chatName": "Configuração",
+    "noModel": "Nenhum modelo de texto está instalado. Você pode escolher um em [Conversa](storyloom://models/setups/conversation).",
+    "confirm": "Confirme {tool}{detail}. Responda sim para continuar ou não para cancelar.",
+    "replyLanguage": "Responda em português do Brasil.",
+    "done": "Pronto.",
+    "cancelled": "Cancelado.",
+    "yes": "sim, confirmo",
+    "no": "não, nao",
+    "deleted": "Excluído.",
+    "installed": "{name} foi instalado.",
+    "downloadCancelled": "O download foi cancelado.",
+    "reindexed": {
+      "$plural": "count",
+      "one": "{count} memória reindexada.",
+      "other": "{count} memórias reindexadas."
+    },
+    "mcpAccessReady": "Pronto. Os dados de conexão estão em [Acesso MCP]({link}).",
+    "failed": "Essa ação não foi concluída: {error}"
+  },
+  "links": {
+    "profile": "Perfil",
+    "chat": "Conversa",
+    "memoryBank": "Banco de memória",
+    "model": "Modelo",
+    "help": "Ajuda",
+    "aliases": {
+      "profiles": "perfil",
+      "gallery": "galeria imagem foto",
+      "chats": "conversa",
+      "memory": "banco memoria",
+      "models": "modelo parte",
+      "help": "ajuda"
+    }
+  },
+  "names": {
+    "chat": "{user} e {ai}",
+    "branch": "{name} (ramo)",
+    "copy": "{name} (cópia)"
+  },
+  "oauth": {
+    "signedIn": "Login concluído. Você pode fechar esta aba.",
+    "cancelled": "O login foi cancelado.",
+    "unrelated": "Esta página não faz parte do login atual."
+  },
+  "permissions": {
+    "microphone": "O Storyloom escuta enquanto você fala para digitar uma mensagem.",
+    "localNetwork": "O Storyloom encontra e se conecta a outros computadores que você permite na sua rede local."
+  }
+}

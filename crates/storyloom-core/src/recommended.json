@@ -1,0 +1,37 @@
+[
+  {
+    "kind": "embedding",
+    "name": "multilingual-e5-small",
+    "repo": "intfloat/multilingual-e5-small",
+    "file": null,
+    "format": "embedding",
+    "model_id": "hf:embed:intfloat/multilingual-e5-small",
+    "size_bytes": 492421556,
+    "license": "MIT",
+    "license_url": null,
+    "terms_required": false,
+    "settings": {
+      "embedding_query_prefix": "query: ",
+      "embedding_passage_prefix": "passage: ",
+      "embedding_max_length": 512,
+      "embedding_pooling": "mean"
+    }
+  },
+  {
+    "kind": "guard",
+    "name": "Llama Guard 3 1B (Q8_0)",
+    "repo": "QuantFactory/Llama-Guard-3-1B-GGUF",
+    "file": "Llama-Guard-3-1B.Q8_0.gguf",
+    "format": "gguf",
+    "model_id": "hf:gguf:QuantFactory/Llama-Guard-3-1B-GGUF:Llama-Guard-3-1B.Q8_0.gguf",
+    "size_bytes": 1600166400,
+    "license": "Llama 3.2 Community License",
+    "license_url": "https://dev.meta.ai/llama/llama3_2/license",
+    "terms_required": true,
+    "settings": {
+      "guard_temperature": 0.0,
+      "guard_max_tokens": 20,
+      "guard_context_length": 4096
+    }
+  }
+]
