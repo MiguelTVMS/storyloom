@@ -159,7 +159,9 @@ describe("settings form", () => {
     assert.deepEqual(parseAdvancedSettings('{"image_prompts":{"reference_face":"Face."}}').image_prompts, { reference_face: "Face." });
     const docs = readFileSync(join(root, "..", "docs", "advanced-settings.md"), "utf8");
     const bundled = readFileSync(join(root, "reference", "en-US", "advanced-settings.md"), "utf8");
-    assert.equal(docs, bundled);
+    const languageDescriptions = /^(\| `(?:language|speech_language)` \| [^|]+ \| [^|]+ \|).*$/gm;
+    assert.equal(docs.replace(languageDescriptions, "$1"), bundled.replace(languageDescriptions, "$1"));
+    assert.doesNotMatch(docs, /\b(?:Portuguese|pt-BR)\b/i);
     assert.match(docs, /`max_tokens`/);
     assert.match(docs, /`media_frequency`/);
     assert.match(docs, /`image_prompts`/);

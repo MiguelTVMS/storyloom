@@ -21,7 +21,7 @@ The format action pretty-prints valid JSON. Save is blocked when the text is not
 | `audio_voice` | string | `af_heart` | Chooses the local speech voice. The app picks a matching voice when this one does not fit the model or language. |
 | `audio_speed` | number | `1` | Sets speech speed. `1` is the normal pace. |
 | `theme` | string | `system` | Sets appearance. `system` follows the OS. `ocean` is the dark theme. `porcelain` is the light theme. |
-| `language` | string | `system` | Sets the interface language. `system` follows the OS. `en-US` is English. `pt-BR` is Portuguese. `en` and `pt` are saved as `en-US` and `pt-BR`. |
+| `language` | string | `system` | Sets the interface language. `system` follows the OS. `en-US` sets US English. See Language in Settings for the available options. |
 | `last_chat_id` | string or null | `null` | Remembers the chat that was open last. `null` means no chat is remembered. |
 | `window_width` | integer | `1280` | Remembers the window width in pixels. On the first launch, the app sets a width that fits your screen and its display scale. Must be at least 640. The window writes this value. Saving other settings keeps it. |
 | `window_height` | integer | `800` | Remembers the window height in pixels. On the first launch, the app sets a height that fits your screen and its display scale. Must be at least 480. The window writes this value. Saving other settings keeps it. |
@@ -68,7 +68,7 @@ The format action pretty-prints valid JSON. Save is blocked when the text is not
 | `brave_api_key` | string | `""` | Brave Search key the Setup helper uses when `brave_search_enabled` is `true`. |
 | `helper_debug` | boolean | `false` | Shows the hidden Setup helper persona, chat, and memory in the Advanced area for debugging. |
 | `speech_engine` | string | `"auto"` | Speech-to-text engine: `auto` uses the operating system and falls back to the local model, `os` uses only the operating system, `local` uses only the local model. |
-| `speech_language` | string | `"auto"` | Language for speech to text and text to speech: `auto` follows the app language, `en-US` uses English, `pt-BR` uses Brazilian Portuguese. |
+| `speech_language` | string | `"auto"` | Sets the language for speech to text and text to speech. `auto` follows the app language. `en-US` sets US English. See Speech language in the app for the available options. |
 | `conversation_chosen` | boolean | `false` | True once a Conversation model was chosen. While false, Conversation setup starts at the model source step. |
 | `audio_model_id` | string | `""` | Audio model chosen on Models, Audio. Empty uses the downloaded Kokoro or Chatterbox model, or the mock audio model while mocks are on, unless Audio is listed in `cleared_model_types`. |
 | `cleared_model_types` | list of strings | `[]` | Model types set to None on their model pages, such as `audio`. A listed type uses no model until one is chosen for it. |

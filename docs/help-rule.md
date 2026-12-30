@@ -8,7 +8,7 @@ A screen change that makes a control less obvious also adds or updates the quest
 
 Help topics are listed in `help` in `ui/locales/locales.json`, and each build embeds those pages in the core. The local help MCP reads those same Markdown files. Its `find_link` tool lists app links. After changing `ui/link-catalog.js`, run `node scripts/link-catalog.mjs` to update `crates/storyloom-core/src/link-catalog.json`, which refers to the app catalog keys. `node ui/help-mcp.js`
 
-The advanced settings reference lives in `ui/reference/<locale>/advanced-settings.md` for every shipped locale. Keep `docs/advanced-settings.md` equal to the English file.
+The advanced settings reference lives in `ui/reference/<locale>/advanced-settings.md` for every shipped locale. Keep `docs/advanced-settings.md` aligned with the English file. Use the in-app reference to list the supported interface and speech languages.
 
 ## Translations
 
