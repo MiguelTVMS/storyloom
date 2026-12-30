@@ -6,7 +6,7 @@ The commands use mock local models. They do not need API keys, downloaded models
 
 Every shipped locale needs an entry in `safety::LANGUAGES` with its checker, terms and age rules. Test permitted and refused requests under both matching and different UI languages. Test chat membership independently from image generation.
 
-The liability notices live in Help, under Disclaimers. The first launch asks the user to acknowledge a safety notice. The app ships without model weights. The optional guard blocks uncertain results by default. Test the desktop confirmation and MCP restriction when changing this setting. Image generation checks prompts with built-in safeguards. These safeguards, including minor safety and the reference photo refusal, are built into the safety checkers in `crates/storyloom-core/src/safety/` and always stay on. See the [bilingual notice](../LIABILITY.md). It is not legal advice.
+The liability notices live in Help, under Disclaimers. The first launch asks the user to acknowledge a safety notice. The app ships without model weights. The optional guard blocks uncertain results by default. Test the desktop confirmation and MCP restriction when changing this setting. Image generation checks prompts with built-in safeguards. These safeguards, including minor safety and the reference photo refusal, are built into the safety checkers in `crates/storyloom-core/src/safety/` and always stay on. See the [liability notice](../LIABILITY.md). It is not legal advice.
 
 ## Tools
 

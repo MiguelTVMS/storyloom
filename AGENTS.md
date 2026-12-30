@@ -18,6 +18,8 @@ This file applies to the whole repository. Keep shared instructions here so cont
 
 ## Help and localization
 
+Write repository documentation in English. Keep the in-app Help and advanced settings reference localized for every supported language.
+
 Any app change updates the help in the same change.
 
 - Help Markdown is in `ui/help/<locale>/` for each locale listed in `ui/locales/locales.json`.

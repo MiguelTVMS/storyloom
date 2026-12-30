@@ -118,6 +118,13 @@ describe("safety notice", () => {
     assert.throws(() => parseAdvancedSettings('{"block_uncertain":"false"}'));
   });
 
+  test("keeps the repository liability notice in English", () => {
+    const notice = read("../LIABILITY.md");
+    assert.ok(notice.includes(SAFETY_COPY["en-US"].forks));
+    assert.ok(!notice.includes(SAFETY_COPY["pt-BR"].forks));
+    assert.equal(notice.match(/^# /gm)?.length, 1);
+  });
+
   test("keeps safety rules out of advanced JSON and documents them in Help", async () => {
     assert.equal(parseAdvancedSettings('{"safety_notice_ack":true}').safety_notice_ack, true);
     for (const language of ["en-US", "pt-BR"]) {
@@ -130,7 +137,6 @@ describe("safety notice", () => {
         assert.ok(read(`reference/${language}/advanced-settings.md`).includes(key));
       }
       assert.ok(disclaimers.includes(SAFETY_COPY[language].forks), language);
-      assert.ok(read("../LIABILITY.md").includes(SAFETY_COPY[language].forks), language);
       assert.match(read(`help/${language}/settings.md`), /\{#image-safety-rules\}/);
       assert.match(read(`help/${language}/gallery.md`), /disclaimers\/image-safety/);
       assert.doesNotMatch(read(`help/${language}/model-setups.md`), /image_safety_enabled/);
