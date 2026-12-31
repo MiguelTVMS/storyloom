@@ -74,7 +74,7 @@ export function createAssistantView(doc, root, { detached = false, act, media = 
   root.replaceChildren(header, model, messages, make("div", "composer", "", composer.children));
 
   function submit() {
-    if (!state || state.busy || state.blocked || !input.value.trim()) return;
+    if (!state || state.blocked || !input.value.trim()) return;
     act("send", { text: input.value });
   }
 
@@ -237,7 +237,6 @@ export function createAssistantView(doc, root, { detached = false, act, media = 
     notice.hidden = !next.notice;
     box.classList.toggle("busy", Boolean(next.busy));
     stop.hidden = !next.busy;
-    send.hidden = Boolean(next.busy);
     send.disabled = Boolean(next.blocked);
   }
 

@@ -45,11 +45,13 @@ On a chat in the list, choose Open, Rename to jump to the chat name, Chat settin
 
 ### Reply status {#reply-status}
 
+You can send another message, ask for a reply, or request a chat image while a generation is running. The Setup chat can also queue messages. Storyloom starts these requests and gallery batches in submission order, using the chat you submitted each request from. The notice at the bottom of the main window shows how many requests are waiting. Stop ends the active request. The next request can then start. Closing Storyloom clears the queue.
+
 Loading the model appears while the character model is loading. The percentage rises while the model loads and reaches 100 when the model is ready. Thinking then appears while the reply has not started. The status hides when the reply text begins. If the file cannot load, loading stops and the chat shows the error. A PLE table is not a chat model, so a setup that points at one cannot answer. After a reply, the model stays in memory for five minutes, so the next reply does not load it again. While a local model is loaded, the circle above the machine icons on the far-left rail fills with that model memory. Hover the circle for the model memory and the available RAM. When the app closes, that loaded model and its helper processes stop. If the app crashes, the next start stops leftover processes from this app.
 
 ### Stop {#stop}
 
-Stop appears only while a reply is loading or generating. Press it to end that reply. Stop stays hidden when the chat is idle. If a separate image is being generated from the chat image button or the gallery, this Stop button ends only the reply.
+Stop appears only while a reply is loading or generating. Press it to end that reply. Stop stays hidden when the chat is idle.
 
 ### Setup chat {#helper-chat}
 
@@ -74,7 +76,7 @@ Ask the helper to create or edit a profile, list the models you have, or show wh
 
 ### Speech to text {#speech-to-text}
 
-The microphone icon next to the message box turns what you say into text. The same icon sits in the Setup chat. Press it, speak, and press it again to stop. The text is added to the input, so you can edit it before sending. Recording stops by itself after two minutes. Speech to text does not send the message for you and does not keep the recording.
+The microphone icon next to the message box turns what you say into text. The same icon sits in the Setup chat. Press it, speak, and press it again to stop. The text is added to the input, so you can edit it before sending. Recording stops by itself after two minutes. Speech to text does not send the message for you and does not keep the recording. When other generation work is running, the transcription waits its turn.
 
 The app uses your operating system's speech recognition when it has one, on macOS and Windows. Allow microphone and speech recognition access when the system asks. If no words are recognized, the app says so and keeps using the same engine. When the system has no speech recognition, or it fails, the app offers to download the local Cohere Transcribe 2.0 Nano model. On a Mac with Apple silicon it runs on MLX-Audio and is about 570 MB. On other computers it runs on llama.cpp and is about 470 MB. Windows speech recognition has no Portuguese, so Portuguese uses the local model there. The language follows the app language unless you change Speech language on the Audio page of Models. To choose the engine yourself, set `speech_engine` in Settings > Advanced to `auto`, `os`, or `local`. Leave `auto` unless you want to force one engine. When the local model starts downloading, a short [download notice](storyloom://help/downloads/download-notice) offers View download to follow it on Model files.
 
@@ -96,7 +98,7 @@ For every scene image, a model that supports reference images uses the photos in
 
 Images are generated in the background, so you can keep using the app. The status appears in a running notice at the bottom left of the window. It starts with Preparing image, then shows Generating image, step N of M when the image model reports its steps, or Generating image when it does not. Press the Stop image generation icon on that notice to end only the image process. If a reply is running, its status stays above the message bar. If you open another chat, the image status includes the name of the chat that started the image. When the image is ready, the running notice goes away and a short Image generated notice appears at the bottom of the stack, then disappears. The running notice has no Close icon. The Image generated notice can be closed with its Close icon. Image generation also stops after 10 minutes on a GPU or 30 minutes on a CPU. Qwen Image Edit and any image made from reference photos can run for up to 30 minutes on a GPU. If generation fails, the app shows a short error.
 
-If a reply or an image has to wait, its status shows **Waiting for other model work** or **Waiting for available memory**. It starts automatically when the earlier work finishes or enough memory is available. You can stop a reply or an image while it is waiting.
+If a reply or an image has to wait, its status shows **Waiting for other model work** or **Waiting for available memory**. It starts automatically when the earlier work finishes or enough memory is available. You can stop the active request while it waits for model resources.
 
 ### Viewing chat media {#chat-media}
 

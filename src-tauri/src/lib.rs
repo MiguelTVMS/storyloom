@@ -709,22 +709,26 @@ async fn list_installed_models() -> Result<serde_json::Value, String> {
 }
 
 #[tauri::command]
-fn generate(
+async fn generate(
     prompt: String,
     model_id: Option<String>,
     image_path: Option<String>,
 ) -> Result<serde_json::Value, String> {
-    let runtime = Runtime::open().map_err(|err| err.to_string())?;
-    serde_json::to_value(
-        runtime
-            .generate(GenerateRequest {
-                prompt,
-                model_id,
-                image_path,
-            })
-            .map_err(|err| err.to_string())?,
-    )
-    .map_err(|err| err.to_string())
+    tauri::async_runtime::spawn_blocking(move || {
+        let runtime = Runtime::open().map_err(|err| err.to_string())?;
+        serde_json::to_value(
+            runtime
+                .generate(GenerateRequest {
+                    prompt,
+                    model_id,
+                    image_path,
+                })
+                .map_err(|err| err.to_string())?,
+        )
+        .map_err(|err| err.to_string())
+    })
+    .await
+    .map_err(|err| err.to_string())?
 }
 
 /// Runs off the async runtime. The local model client blocks, and dropping that
@@ -865,23 +869,30 @@ async fn download_image_part(
     .map_err(|err| err.to_string())?
 }
 
-#[tauri::command(async)]
-fn generate_audio(prompt: String, model_id: Option<String>) -> Result<serde_json::Value, String> {
-    let runtime = Runtime::open().map_err(|err| err.to_string())?;
-    serde_json::to_value(
-        runtime
-            .generate_audio(storyloom_core::MediaRequest {
-                prompt,
-                model_id,
-                image_path: None,
-                strength: None,
-                negative: None,
-                persona_reference: false,
-                references: Vec::new(),
-            })
-            .map_err(|err| err.to_string())?,
-    )
-    .map_err(|err| err.to_string())
+#[tauri::command]
+async fn generate_audio(
+    prompt: String,
+    model_id: Option<String>,
+) -> Result<serde_json::Value, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let runtime = Runtime::open().map_err(|err| err.to_string())?;
+        serde_json::to_value(
+            runtime
+                .generate_audio(storyloom_core::MediaRequest {
+                    prompt,
+                    model_id,
+                    image_path: None,
+                    strength: None,
+                    negative: None,
+                    persona_reference: false,
+                    references: Vec::new(),
+                })
+                .map_err(|err| err.to_string())?,
+        )
+        .map_err(|err| err.to_string())
+    })
+    .await
+    .map_err(|err| err.to_string())?
 }
 
 #[tauri::command]
@@ -895,11 +906,15 @@ fn attach_bytes(name: String, data: Vec<u8>) -> Result<serde_json::Value, String
     .map_err(|err| err.to_string())
 }
 
-#[tauri::command(async)]
-fn transcribe(path: String) -> Result<serde_json::Value, String> {
-    let runtime = Runtime::open().map_err(|err| err.to_string())?;
-    serde_json::to_value(runtime.transcribe(&path).map_err(|err| err.to_string())?)
-        .map_err(|err| err.to_string())
+#[tauri::command]
+async fn transcribe(path: String) -> Result<serde_json::Value, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let runtime = Runtime::open().map_err(|err| err.to_string())?;
+        serde_json::to_value(runtime.transcribe(&path).map_err(|err| err.to_string())?)
+            .map_err(|err| err.to_string())
+    })
+    .await
+    .map_err(|err| err.to_string())?
 }
 
 #[tauri::command]
@@ -1461,14 +1476,21 @@ fn branch_chat(id: String, message_id: String) -> Result<serde_json::Value, Stri
 }
 
 #[tauri::command]
-fn regenerate_chat(id: String, message_id: Option<String>) -> Result<serde_json::Value, String> {
-    let runtime = Runtime::open().map_err(|err| err.to_string())?;
-    serde_json::to_value(
-        runtime
-            .regenerate_chat(&id, message_id.as_deref())
-            .map_err(|err| err.to_string())?,
-    )
-    .map_err(|err| err.to_string())
+async fn regenerate_chat(
+    id: String,
+    message_id: Option<String>,
+) -> Result<serde_json::Value, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let runtime = Runtime::open().map_err(|err| err.to_string())?;
+        serde_json::to_value(
+            runtime
+                .regenerate_chat(&id, message_id.as_deref())
+                .map_err(|err| err.to_string())?,
+        )
+        .map_err(|err| err.to_string())
+    })
+    .await
+    .map_err(|err| err.to_string())?
 }
 
 #[tauri::command]
@@ -1503,14 +1525,18 @@ async fn regenerate_chat_stream(
 }
 
 #[tauri::command]
-fn send_chat(id: String, text: String) -> Result<serde_json::Value, String> {
-    let runtime = Runtime::open().map_err(|err| err.to_string())?;
-    serde_json::to_value(
-        runtime
-            .send_chat(&id, &text)
-            .map_err(|err| err.to_string())?,
-    )
-    .map_err(|err| err.to_string())
+async fn send_chat(id: String, text: String) -> Result<serde_json::Value, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let runtime = Runtime::open().map_err(|err| err.to_string())?;
+        serde_json::to_value(
+            runtime
+                .send_chat(&id, &text)
+                .map_err(|err| err.to_string())?,
+        )
+        .map_err(|err| err.to_string())
+    })
+    .await
+    .map_err(|err| err.to_string())?
 }
 
 #[tauri::command]
@@ -2194,19 +2220,22 @@ mod tests {
             .as_array()
             .unwrap()
             .is_empty());
-        assert!(generate("Hello".into(), None, None).is_err());
-        assert!(generate(
+        assert!(tauri::async_runtime::block_on(generate("Hello".into(), None, None)).is_err());
+        assert!(tauri::async_runtime::block_on(generate(
             "Hello".into(),
             Some("smollm-135m-instruct-mlx-4bit".into()),
             None
-        )
+        ))
         .is_err());
         assert!(
             tauri::async_runtime::block_on(generate_image("apple".into(), None, None)).is_err()
         );
-        assert!(generate_audio("Hello".into(), None).is_err());
+        assert!(tauri::async_runtime::block_on(generate_audio("Hello".into(), None)).is_err());
         assert!(attach_bytes("note.txt".into(), b"hi".to_vec()).is_ok());
-        assert!(transcribe(dir.path().join("missing.wav").to_string_lossy().into()).is_err());
+        assert!(tauri::async_runtime::block_on(transcribe(
+            dir.path().join("missing.wav").to_string_lossy().into(),
+        ))
+        .is_err());
         assert!(speech_plan().is_ok());
         assert!(tauri::async_runtime::block_on(transcribe_recording(Vec::new())).is_err());
         assert!(helper_debug(Default::default()).is_err());
@@ -2296,14 +2325,19 @@ mod tests {
         )
         .is_ok());
         assert!(delete_chat("missing".into(), false).is_err());
-        assert!(generate("Hello".into(), None, None).is_err());
+        assert!(tauri::async_runtime::block_on(generate("Hello".into(), None, None)).is_err());
         std::env::set_var("STORYLOOM_MOCK_DELAY_MS", "0");
         assert!(enable_mocks().is_ok());
-        assert!(generate("Hello".into(), Some("mock-chat".into()), None).is_ok());
-        let sent = send_chat(
+        assert!(tauri::async_runtime::block_on(generate(
+            "Hello".into(),
+            Some("mock-chat".into()),
+            None
+        ))
+        .is_ok());
+        let sent = tauri::async_runtime::block_on(send_chat(
             chat.get("id").unwrap().as_str().unwrap().into(),
             "Hello".into(),
-        )
+        ))
         .unwrap();
         assert!(sent.get("messages").unwrap().as_array().unwrap().len() >= 2);
         let chat_id = chat.get("id").unwrap().as_str().unwrap().to_string();
@@ -2320,7 +2354,7 @@ mod tests {
             1
         );
         assert!(rollback_chat(chat_id.clone(), message_id).is_ok());
-        assert!(regenerate_chat(chat_id.clone(), None).is_ok());
+        assert!(tauri::async_runtime::block_on(regenerate_chat(chat_id.clone(), None)).is_ok());
         let ai_id = ai.get("id").unwrap().as_str().unwrap().to_string();
         assert!(tauri::async_runtime::block_on(request_chat_image(chat_id, None)).is_ok());
         assert_eq!(
@@ -2511,7 +2545,11 @@ mod tests {
             None
         ))
         .is_ok());
-        assert!(generate_audio("Hello".into(), Some("mock-audio".into())).is_ok());
+        assert!(tauri::async_runtime::block_on(generate_audio(
+            "Hello".into(),
+            Some("mock-audio".into()),
+        ))
+        .is_ok());
         let saved = save_setup(ModelSetupDraft {
             name: "Night".into(),
             model_id: "mock-chat".into(),

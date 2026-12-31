@@ -94,7 +94,7 @@ export async function startRecording(env, onLimit) {
   };
 }
 
-export function createSpeech({ backend, copy, status, confirm, record, formatSize, onDownload, announceDownload }) {
+export function createSpeech({ backend, copy, status, confirm, record, formatSize, onDownload, announceDownload, enqueue = (task) => task() }) {
   const targets = [];
   let active = null;
   let busy = false;
@@ -127,17 +127,19 @@ export function createSpeech({ backend, copy, status, confirm, record, formatSiz
   // Runs a transcription and offers the local model when it is the missing piece.
   async function transcribe(command, args) {
     const c = copy();
-    status(c.speechWorking);
+    const run = () => enqueue(() => {
+      status(c.speechWorking);
+      return backend.invoke(command, args);
+    });
     try {
-      return await backend.invoke(command, args);
+      return await run();
     } catch (err) {
       const message = String(err.message || err);
       if (message.includes("speech-to-text returned no text")) throw new Error(c.speechNoWords);
       if (!message.includes(MISSING_MODEL)) throw err;
       status("");
       if (!(await install(await backend.invoke("speech_plan")))) return null;
-      status(c.speechWorking);
-      return backend.invoke(command, args);
+      return run();
     }
   }
 

@@ -36,18 +36,17 @@ export function createImageActivity(doc, backend, hooks) {
     const copy = hooks.copy();
     const job = current();
     const notices = notes();
-    if (!job || job.source !== "chat") hooks.inline?.(null);
+    const inline = job?.source === "chat" && job.chatId === hooks.currentChat() && hooks.inline;
+    if (!inline) hooks.inline?.(null);
     if (!job) {
       notices.clearRunning("image");
       return;
     }
 
     let text = job.stopping ? copy.imageStopping : imageProgressText(job.progress, copy);
-    if (job.source === "chat" && hooks.inline) {
+    if (inline) {
       notices.clearRunning("image");
-      hooks.inline(job.chatId === hooks.currentChat()
-        ? { text, stop, disabled: job.stopping || Boolean(job.finished) }
-        : null);
+      hooks.inline({ text, stop, disabled: job.stopping || Boolean(job.finished) });
       return;
     }
     if (job.source === "chat" && job.chatId && job.chatId !== hooks.currentChat()) {
@@ -92,7 +91,7 @@ export function createImageActivity(doc, backend, hooks) {
       if (direct) {
         if (status.active && (!status.source || status.source === direct.source) && !direct.finished) {
           direct.progress = status;
-          if (direct.stopping) await backend.invoke("stop_image_generation");
+          if (direct.stopping) await sendStop(direct);
         }
       } else if (watched && watched === reply && !watched.completed) {
         if (status.active && status.source === "chat") {
@@ -125,13 +124,20 @@ export function createImageActivity(doc, backend, hooks) {
     }
   }
 
+  function sendStop(job) {
+    job.stopRequest ||= backend.invoke("stop_image_generation").finally(() => {
+      job.stopRequest = null;
+    });
+    return job.stopRequest;
+  }
+
   async function stop() {
     const job = current();
     if (!job || job.stopping || job.finished) return;
     job.stopping = true;
     render();
     try {
-      await backend.invoke("stop_image_generation");
+      await sendStop(job);
     } catch (err) {
       job.stopping = false;
       render();
@@ -140,11 +146,6 @@ export function createImageActivity(doc, backend, hooks) {
   }
 
   async function run(command, args, after) {
-    if (current()) {
-      const result = await backend.invoke(command, args);
-      if (after) await after(result);
-      return result;
-    }
     const source = command === "request_chat_image"
       ? "chat"
       : command === "generate_gallery_image" ? "gallery" : "models";
@@ -167,6 +168,8 @@ export function createImageActivity(doc, backend, hooks) {
       succeeded = true;
       return result;
     } finally {
+      job.finished = true;
+      await job.stopRequest?.catch(() => {});
       if (direct === job) {
         direct = null;
         syncTimer();

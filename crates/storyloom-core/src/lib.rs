@@ -16,6 +16,7 @@ pub mod fetch;
 pub mod file_picker;
 pub mod gallery;
 pub mod generate;
+mod generation_queue;
 pub use safety::guard;
 pub mod hardware;
 pub mod helper;

@@ -7,6 +7,7 @@ import "./contextual-help.test.js";
 import "./conversation-setup.test.js";
 import "./core-errors.test.js";
 import "./download-resume.test.js";
+import "./generation-queue.test.js";
 import "./help-registry.test.js";
 import "./image-parts.test.js";
 import "./language.test.js";

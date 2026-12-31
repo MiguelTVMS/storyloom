@@ -200,6 +200,11 @@
   "imageForChat": "{chat}: {status}",
   "stopImage": "Stop image generation",
   "imageStopped": "Image generation stopped.",
+  "generationQueued": {
+    "$plural": "count",
+    "one": "{count} generation request queued",
+    "other": "{count} generation requests queued"
+  },
   "imagesGenerated": {
     "$plural": "count",
     "one": "Image generated",

@@ -1,7 +1,7 @@
 import { createHostLink } from "./assistant-link.js";
 import { createAssistantView } from "./assistant-view.js";
 import { localizeError } from "./core-errors.js";
-import { stringsFor } from "./i18n.js";
+import { fill, stringsFor } from "./i18n.js";
 
 const PLACE_KEY = "drph.assistant";
 const MARGIN = 12;
@@ -113,6 +113,7 @@ export function createAssistant({ doc, win, backend, hooks, link = createHostLin
   let draft = "";
   let draftVersion = 0;
   let busy = false;
+  let waiting = 0;
   let blocked = false;
   let pending = null;
   let stream = "";
@@ -132,7 +133,7 @@ export function createAssistant({ doc, win, backend, hooks, link = createHostLin
       phase,
       busy,
       blocked,
-      notice,
+      notice: [notice, waiting && fill(copy().generationQueued, { count: waiting })].filter(Boolean).join(" · "),
       draft,
       draftVersion,
       locale: hooks.locale(),
@@ -216,12 +217,28 @@ export function createAssistant({ doc, win, backend, hooks, link = createHostLin
     paint();
   }
 
-  async function reply(command, values, shown, restore = "") {
-    if (!chat || busy || blocked) return;
+  function enqueueReply(command, values) {
+    if (!chat || blocked) return;
     const id = chat.id;
+    waiting += 1;
+    paint();
+    return hooks.enqueue(() => {
+      waiting -= 1;
+      return reply(id, command, values);
+    });
+  }
+
+  async function reply(id, command, values) {
+    const messages = chat?.id === id ? chat.messages : [];
     busy = true;
     notice = "";
-    pending = shown;
+    if (values.text) {
+      pending = [...messages, { role: "user", text: values.text, created_at: Date.now() }];
+    } else {
+      const index = messages.findIndex((message) => message.id === values.message_id);
+      const keep = index >= 0 && messages[index].role === "assistant" ? index : index + 1;
+      pending = index >= 0 ? messages.slice(0, keep) : messages;
+    }
     stream = "";
     phase = "";
     hooks.busy(true);
@@ -235,6 +252,7 @@ export function createAssistant({ doc, win, backend, hooks, link = createHostLin
       paint();
     };
     let unlisten = [];
+    let completed = false;
     try {
       await hooks.before();
       unlisten = await hooks.listen(onChunk, onStatus);
@@ -244,12 +262,13 @@ export function createAssistant({ doc, win, backend, hooks, link = createHostLin
         onChunk: backend.preview ? onChunk : undefined,
         onStatus: backend.preview ? onStatus : undefined,
       });
+      completed = true;
       if (updated?.id === id) chat = updated;
       pending = null;
       stream = "";
       await hooks.after(id);
     } catch (err) {
-      if (restore && !draft) setDraft(restore);
+      if (!completed && values.text) setDraft([values.text, draft].filter(Boolean).join("\n"));
       report(err);
     } finally {
       unlisten.forEach((stop) => stop());
@@ -278,16 +297,11 @@ export function createAssistant({ doc, win, backend, hooks, link = createHostLin
   const actions = {
     draft: ({ text }) => { draft = text; },
     send: ({ text }) => {
-      if (!chat || busy || blocked || !String(text || "").trim()) return;
+      if (!chat || blocked || !String(text || "").trim()) return;
       setDraft("");
-      return reply("send_chat_stream", { text }, [...chat.messages, { role: "user", text, created_at: Date.now() }], text);
+      return enqueueReply("send_chat_stream", { text });
     },
-    regenerate: ({ id }) => {
-      if (!chat) return;
-      const index = chat.messages.findIndex((message) => message.id === id);
-      const keep = index >= 0 && chat.messages[index].role === "assistant" ? index : index + 1;
-      return reply("regenerate_chat_stream", { message_id: id }, chat.messages.slice(0, Math.max(keep, 0)));
-    },
+    regenerate: ({ id }) => enqueueReply("regenerate_chat_stream", { message_id: id }),
     stop: () => hooks.stop().catch(report),
     edit: ({ id, text }) => change("edit_message", { message_id: id, text }),
     rollback: ({ id }) => change("rollback_chat", { message_id: id }),

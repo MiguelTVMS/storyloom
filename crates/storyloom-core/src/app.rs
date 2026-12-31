@@ -934,6 +934,7 @@ impl Runtime {
     }
 
     fn generate_with_image(&self, request: GenerateRequest) -> Result<GenerateResult> {
+        let _turn = crate::generation_queue::Turn::enter(&self.paths);
         let log = crate::logging::Operation::start(&self.paths, "model", "vision", Some(&request));
         let result = self.generate_with_image_inner(request);
         log.finish(&result);
@@ -1009,6 +1010,7 @@ impl Runtime {
     where
         F: FnMut(&str) -> Result<()>,
     {
+        let _turn = crate::generation_queue::Turn::enter(&self.paths);
         self.generate_stream_with(request, self.settings()?, on_chunk)
     }
 
@@ -1560,6 +1562,7 @@ impl Runtime {
         request: MediaRequest,
         age: Option<&str>,
     ) -> Result<MediaResult> {
+        let _turn = crate::generation_queue::Turn::enter(&self.paths);
         self.generate_subject_image(request, Subject::aged(age))
     }
 
@@ -2115,6 +2118,7 @@ impl Runtime {
     }
 
     pub fn generate_audio(&self, request: MediaRequest) -> Result<MediaResult> {
+        let _turn = crate::generation_queue::Turn::enter(&self.paths);
         let log = crate::logging::Operation::start(&self.paths, "model", "audio", Some(&request));
         let result = self.generate_audio_inner(request);
         log.finish(&result);
@@ -2243,6 +2247,7 @@ impl Runtime {
     }
 
     pub fn transcribe(&self, path: &str) -> Result<SpeechResult> {
+        let _turn = crate::generation_queue::Turn::enter(&self.paths);
         let log = crate::logging::Operation::start(&self.paths, "model", "transcribe", Some(path));
         let result = self.transcribe_inner(path);
         log.finish(&result);
@@ -2274,6 +2279,7 @@ impl Runtime {
     }
 
     pub fn transcribe_recording(&self, data: &[u8]) -> Result<SpeechResult> {
+        let _turn = crate::generation_queue::Turn::enter(&self.paths);
         let log = crate::logging::Operation::start(
             &self.paths,
             "model",
@@ -2773,6 +2779,7 @@ impl Runtime {
         F: FnMut(&str) -> Result<()>,
         S: FnMut(&str) -> Result<()>,
     {
+        let _turn = crate::generation_queue::Turn::enter(&self.paths);
         self.require_writable_chat(chat_id)?;
         let chat = chat_by_id(&self.paths, chat_id)?;
         let user_id = chat
@@ -2785,7 +2792,7 @@ impl Runtime {
     }
 
     pub fn reply_chat(&self, chat_id: &str) -> Result<Chat> {
-        self.reply_chat_stream(chat_id, |_| Ok(()), |_| Ok(()))
+        self.reply_chat_now(chat_id, |_| Ok(()))
     }
 
     pub fn reply_chat_now<F>(&self, chat_id: &str, on_chunk: F) -> Result<Chat>
@@ -2805,6 +2812,7 @@ impl Runtime {
         F: FnMut(&str) -> Result<()>,
         S: FnMut(&str) -> Result<()>,
     {
+        let _turn = crate::generation_queue::Turn::enter(&self.paths);
         self.reply_chat_stream(chat_id, on_chunk, on_status)
     }
 
@@ -2860,6 +2868,7 @@ impl Runtime {
     }
 
     pub fn preview_chat_image(&self, chat_id: &str) -> Result<String> {
+        let _turn = crate::generation_queue::Turn::enter(&self.paths);
         self.require_writable_chat(chat_id)?;
         let chat = chat_by_id(&self.paths, chat_id)?;
         let ai = self.image_character(&chat)?;
@@ -2899,6 +2908,7 @@ impl Runtime {
         chat_id: &str,
         prompt: Option<&str>,
     ) -> Result<Chat> {
+        let _turn = crate::generation_queue::Turn::enter(&self.paths);
         self.require_writable_chat(chat_id)?;
         let _foreground = crate::scheduler::ForegroundScope::enter();
         self.paths.ensure_layout()?;
@@ -3003,6 +3013,7 @@ impl Runtime {
         image_path: Option<&str>,
         count: u32,
     ) -> Result<Vec<GalleryRecord>> {
+        let _turn = crate::generation_queue::Turn::enter(&self.paths);
         let count = crate::media::check_image_count(count)?;
         let profile = profile_by_id(&self.paths, profile_id)?;
         let user_prompt = user_prompt.trim();
@@ -3116,6 +3127,7 @@ impl Runtime {
         F: FnMut(&str) -> Result<()>,
         S: FnMut(&str) -> Result<()>,
     {
+        let _turn = crate::generation_queue::Turn::enter(&self.paths);
         self.require_writable_chat(chat_id)?;
         prepare_regenerate(&self.paths, chat_id, message_id)?;
         self.reply_chat_stream(chat_id, on_chunk, on_status)

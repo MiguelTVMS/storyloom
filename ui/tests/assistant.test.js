@@ -1,3 +1,4 @@
+import { createGenerationQueue } from "../generation-queue.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
@@ -186,6 +187,7 @@ async function host(options = {}) {
     locale: () => "en-US",
     theme: () => "ocean",
     media: () => null,
+    enqueue: createGenerationQueue(() => {}),
     busy: (value) => calls.push(`busy:${value}`),
     before: async () => { calls.push("before"); },
     listen: async () => [() => calls.push("unlisten")],
@@ -439,7 +441,7 @@ describe("setup assistant", () => {
     await h.$("assistant-send").fire("click");
     await flush();
     assert.equal(h.$("assistant-stop").hidden, false);
-    assert.equal(h.$("assistant-send").hidden, true);
+    assert.equal(h.$("assistant-send").hidden, false);
     assert.equal(h.$("assistant-activity-label").textContent, en.thinking);
     assert.equal(h.$("assistant-stream").textContent, "Hello");
     await h.$("assistant-stop").fire("click");
@@ -447,9 +449,15 @@ describe("setup assistant", () => {
     assert.equal(h.$("assistant-notice").textContent, "stop failed");
     await h.assistant.openWindow();
     assert.equal(h.link.sent.at(-1).state.stream, "Hello");
+    const first = release;
     h.fromWindow("send", { text: "again" });
-    release();
+    assert.match(h.link.sent.at(-1).state.notice, /1 generation request queued/);
+    assert.equal(release, first);
+    first();
     await flush();
+    assert.notEqual(release, first);
+    assert.equal(h.link.sent.at(-1).state.busy, true);
+    release();
     await flush();
     assert.equal(h.link.sent.at(-1).state.busy, false);
 

@@ -352,21 +352,18 @@ describe("chat screen", () => {
     assert.equal(formatListTime(undefined, "en-US", now), "");
   });
 
-  // app.js needs a real page to run, so this checks the source of the three handlers.
-  test("a reply is drawn only while the chat that started it is open", () => {
+  // app.js needs a real page to run, so verify how the handlers wire up the queue.
+  test("a queued reply uses its original chat and draws only while that chat is open", () => {
     const app = readFileSync(join(root, "app.js"), "utf8");
-    const handlers = {
-      sendCurrentChat: ["send_chat_stream", "async function replyCurrentChat("],
-      replyCurrentChat: ["reply_chat_stream", "async function requestChatImage("],
-      regenerateFromMessage: ["regenerate_chat_stream", "function renderCharacter("],
-    };
-    for (const [name, [command, next]] of Object.entries(handlers)) {
-      const body = app.slice(app.indexOf(`async function ${name}(`), app.indexOf(next));
-      assert.match(body, /const chatId = currentChatId;/, name);
-      assert.match(body, /streamed \+= chunk;\s+if \(currentChatId !== chatId( \|\| short)?\) return;/, name);
-      assert.match(body, new RegExp(`invoke\\("${command}", \\{\\s+id: chatId,`), name);
-      assert.match(body, /listenChatReply\(onChunk\)/, name);
+    for (const command of ["send_chat_stream", "reply_chat_stream", "regenerate_chat_stream"]) {
+      assert.ok(app.includes(`queueChatReply("${command}"`), command);
     }
+    const body = app.slice(app.indexOf("function queueChatReply("), app.indexOf("async function openWebLink("));
+    assert.match(body, /const chatId = currentChatId;/);
+    assert.match(body, /enqueueGeneration\(\(\) => runChatReply\(chatId, command, args\)\)/);
+    assert.match(body, /if \(chat && currentChatId === chatId\) renderMessages/);
+    assert.match(body, /invoke\(command, \{\s+id: chatId,/);
+    assert.match(body, /listenChatReply\(onChunk\)/);
   });
 
   test("remembers the side panel and hides it by default when narrow", () => {
@@ -1490,8 +1487,10 @@ describe("profile gallery", () => {
     const start = app.indexOf("async function generateGalleryImage(");
     const end = app.slice(start).search(/\r?\n\}\r?\n/);
     const body = app.slice(start, end < 0 ? app.length : start + end);
-    assert.match(body, /await referenceSaves;/);
-    assert.match(body, /\sprompt: request,/);
+    assert.match(body, /const savedReferences = referenceSaves;/);
+    assert.match(body, /await savedReferences;/);
+    assert.match(body, /profile_id: profileId, prompt, user_prompt: prompt, count/);
+    assert.match(body, /enqueueGeneration/);
     assert.doesNotMatch(body, /image_path:/);
     assert.doesNotMatch(body, /setStatus/);
     assert.match(app, /set_gallery_references/);
@@ -2709,7 +2708,6 @@ describe("image generation status", () => {
     assert.ok(calls.includes("stop_image_generation"));
     assert.ok(!calls.includes("stop_generate"));
     assert.equal(activity.hasIndependentImage(), true);
-    await activity.run("generate_gallery_image", {}, async () => {});
     finish("done");
     assert.equal(await running, "done");
     assert.equal(rendered, true);
@@ -2863,6 +2861,7 @@ describe("image generation status", () => {
     assert.equal(noticeTextOf(doc, "running"), "Preparando imagem");
     failStop = true;
     await doc.getElementById("stop-image").dispatch("click");
+    await new Promise(setImmediate);
     assert.deepEqual(errors, ["Error: stop failed"]);
     assert.equal(doc.getElementById("stop-image").disabled, false);
     finish.reject(new Error("failed"));

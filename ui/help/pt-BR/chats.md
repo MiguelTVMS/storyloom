@@ -45,11 +45,13 @@ Em uma conversa da lista, escolha Abrir, Renomear para ir ao nome da conversa, C
 
 ### Estado da resposta {#reply-status}
 
+Você pode enviar outra mensagem, pedir uma resposta ou solicitar uma imagem da conversa enquanto há uma geração em andamento. A conversa Configuração também aceita mensagens na fila. O Storyloom inicia essas solicitações e os lotes da galeria na ordem de envio, usando a conversa de onde você enviou cada solicitação. O aviso na parte inferior da janela principal mostra quantas solicitações aguardam. Parar encerra a solicitação ativa. A próxima solicitação pode então começar. Fechar o Storyloom limpa a fila.
+
 Carregando o modelo aparece enquanto o modelo do personagem carrega. A porcentagem sobe enquanto o modelo carrega e chega a 100 quando o modelo está pronto. Pensando aparece em seguida, enquanto a resposta ainda não começou. O estado some quando o texto da resposta começa. Se o arquivo não puder carregar, a carga para e a conversa mostra o erro. Uma tabela PLE não é um modelo de conversa, então uma configuração que aponta para ela não consegue responder. Depois de uma resposta, o modelo fica na memória por cinco minutos, para a próxima resposta não carregá-lo de novo. Enquanto um modelo local está carregado, o círculo acima dos ícones da máquina na barra da extrema esquerda se preenche com essa memória. Passe o ponteiro sobre o círculo para ver a memória do modelo e a RAM disponível. Quando o aplicativo fecha, esse modelo carregado e os processos auxiliares param. Se o aplicativo travar, a próxima abertura para os processos que sobraram deste aplicativo.
 
 ### Parar {#stop}
 
-Parar aparece só enquanto uma resposta está carregando ou sendo gerada. Pressione para encerrar essa resposta. Parar fica oculto quando a conversa está parada. Se uma imagem separada estiver sendo gerada pelo botão de imagem da conversa ou pela galeria, este botão Parar encerrará somente a resposta.
+Parar aparece só enquanto uma resposta está carregando ou sendo gerada. Pressione para encerrar essa resposta. Parar fica oculto quando a conversa está parada.
 
 ### Chat de configuração {#helper-chat}
 
@@ -74,7 +76,7 @@ Peça ao assistente para criar ou editar um perfil, listar os modelos que você 
 
 ### Fala para texto {#speech-to-text}
 
-O ícone de microfone ao lado da caixa de mensagem transforma o que você fala em texto. O mesmo ícone fica no chat de configuração. Pressione, fale e pressione de novo para parar. O texto é adicionado à entrada, então você pode editá-lo antes de enviar. A gravação para sozinha depois de dois minutos. A fala para texto não envia a mensagem por você e não guarda a gravação.
+O ícone de microfone ao lado da caixa de mensagem transforma o que você fala em texto. O mesmo ícone fica no chat de configuração. Pressione, fale e pressione de novo para parar. O texto é adicionado à entrada, então você pode editá-lo antes de enviar. A gravação para sozinha depois de dois minutos. A fala para texto não envia a mensagem por você e não guarda a gravação. Quando há outra geração em andamento, a transcrição aguarda a vez.
 
 O aplicativo usa o reconhecimento de fala do sistema operacional quando ele existe, no macOS e no Windows. Permita o acesso ao microfone e ao reconhecimento de fala quando o sistema pedir. Se nenhuma palavra for reconhecida, o aplicativo avisa e continua usando o mesmo mecanismo. Quando o sistema não tem reconhecimento de fala, ou ele falha, o aplicativo oferece baixar o modelo local Cohere Transcribe 2.0 Nano. Em um Mac com Apple silicon ele roda no MLX-Audio e tem cerca de 570 MB. Em outros computadores ele roda no llama.cpp e tem cerca de 470 MB. O reconhecimento de fala do Windows não tem português, então o português usa o modelo local ali. O idioma segue o idioma do aplicativo, a menos que você mude Idioma da fala na página Áudio de Modelos. Para escolher o mecanismo, defina `speech_engine` em Configurações > Avançado como `auto`, `os` ou `local`. Deixe `auto`, a menos que queira forçar um mecanismo. Quando o download do modelo local começa, um [aviso de download](storyloom://help/downloads/download-notice) curto oferece Ver download para acompanhá-lo em Arquivos de modelo.
 
@@ -96,7 +98,7 @@ Em todas as imagens de cena, um modelo que aceita imagens de referência usa as 
 
 As imagens são geradas em segundo plano, então você pode continuar usando o aplicativo. O estado aparece em um aviso de andamento no canto inferior esquerdo da janela. Ele começa com Preparando imagem e depois mostra Gerando imagem, etapa N de M quando o modelo de imagem informa as etapas, ou Gerando imagem quando não informa. Pressione o ícone Parar geração da imagem nesse aviso para encerrar somente o processo da imagem. Se uma resposta estiver em andamento, o estado dela continua acima da barra de mensagem. Se você abrir outra conversa, o estado da imagem incluirá o nome da conversa que iniciou a imagem. Quando a imagem fica pronta, o aviso de andamento sai e um aviso curto Imagem gerada aparece na parte de baixo da pilha e depois desaparece. O aviso de andamento não tem ícone Fechar. O aviso Imagem gerada pode ser fechado com o ícone Fechar. A geração também para após 10 minutos em uma GPU ou 30 minutos em uma CPU. O Qwen Image Edit e qualquer imagem feita com fotos de referência podem funcionar por até 30 minutos em uma GPU. Se a geração falhar, o aplicativo mostrará um erro curto.
 
-Se uma resposta ou uma imagem precisar esperar, o estado mostra **Aguardando outros trabalhos do modelo** ou **Aguardando memória disponível**. O trabalho começa automaticamente quando o trabalho anterior termina ou há memória suficiente. Você pode parar uma resposta ou uma imagem enquanto ela aguarda.
+Se uma resposta ou uma imagem precisar esperar, o estado mostra **Aguardando outros trabalhos do modelo** ou **Aguardando memória disponível**. O trabalho começa automaticamente quando o trabalho anterior termina ou há memória suficiente. Você pode parar a solicitação ativa enquanto ela aguarda recursos do modelo.
 
 ### Visualizar mídia da conversa {#chat-media}
 

@@ -51,6 +51,7 @@ import { replyActivity } from "./reply-status.js";
 import { appendRailSample, railTrend, memoryCircleView, railStatSummary, railStatViews } from "./rail-stats.js";
 import { createAppModal, isProgressNotice } from "./modal.js";
 import { createImageActivity } from "./image-activity.js";
+import { createGenerationQueue } from "./generation-queue.js";
 import { createNotifications } from "./notifications.js";
 import { createMediaViewer, messageMedia } from "./media-viewer.js";
 import { createHelperDebug } from "./helper-debug.js";
@@ -125,7 +126,6 @@ let avatarVersion = 0;
 let gallery = [];
 let selectedImageId = null;
 let baseImageIds = [];
-let galleryBusy = false;
 let galleryUploading = false;
 let referenceReports = {};
 let referenceSaves = Promise.resolve();
@@ -151,7 +151,6 @@ let settings = {
   device: "auto",
   art_style: "photorealistic",
 };
-let streaming = false;
 let editingMessageId = null;
 let banks = [];
 let selectedBankId = null;
@@ -450,6 +449,7 @@ function applyStrings() {
   }
   document.documentElement.lang = locale();
   imageActivity.render();
+  renderGenerationQueue();
   if (notifications) notifications.render();
   translateMarkup(document, locale());
   speech?.translate();
@@ -558,7 +558,7 @@ function setPanelHidden(hidden) {
 function applyChatReadOnly(chat) {
   const blocked = chatReadOnly(chat, profiles);
   $("chat-message").disabled = blocked;
-  $("send-chat").disabled = blocked || streaming;
+  $("send-chat").disabled = blocked;
   $("reply-chat").disabled = blocked;
   $("request-image").disabled = blocked;
   chatSpeech?.block(blocked);
@@ -566,17 +566,11 @@ function applyChatReadOnly(chat) {
   else $("composer-hint").textContent = t().composerHint;
 }
 
-function setStreaming(value) {
-  if (streaming !== value) watchChatImages(value);
-  streaming = value;
-  replyChatId = value ? currentChatId : null;
-  replyPhase = "";
-  syncComposer();
-  const open = chats.find((item) => item.id === currentChatId);
-  if (!value && downloadPoll) pollDownloads(false);
-  $("send-chat").disabled = value || chatReadOnly(open, profiles);
-  assistant?.block(value);
-  if (!value) setChatActivity("");
+function setReplyChat(id) {
+  watchChatImages(Boolean(id));
+  replyChatId = id;
+  setChatActivity("");
+  if (!id && downloadPoll) pollDownloads(false);
 }
 
 async function stopCurrentChat() {
@@ -1115,8 +1109,7 @@ function renderGallery() {
 function renderGalleryControls() {
   const accepted = galleryAccepted(galleryRecord(gallery, selectedImageId), chats);
   const videoAllowed = videoOfferAllowed(accepted, VIDEO_GENERATION_AVAILABLE);
-  $("gallery-generate-image").disabled = galleryBusy || !selectedProfileId || !$("gallery-prompt").value.trim();
-  $("gallery-count").disabled = galleryBusy;
+  $("gallery-generate-image").disabled = !selectedProfileId || !$("gallery-prompt").value.trim();
   $("gallery-generate-video").disabled = !videoAllowed;
   $("gallery-video-rule").hidden = videoAllowed;
   $("gallery-upload").disabled = galleryUploading || !selectedProfileId;
@@ -1135,28 +1128,24 @@ let galleryRefresh = Promise.resolve();
 
 async function generateGalleryImage() {
   const profileId = selectedProfileId;
-  const request = $("gallery-prompt").value.trim();
-  if (!profileId || !request || galleryBusy) return;
-  galleryBusy = true;
-  renderGalleryControls();
-  try {
-    await referenceSaves;
-    await withImageActivity("generate_gallery_image", {
-      profile_id: profileId,
-      prompt: request,
-      user_prompt: request,
-      count: galleryCount($("gallery-count").value),
-    });
-    await galleryRefresh;
-    await loadGallery();
-  } catch (err) {
-    imageErrorStatus(err);
-    await galleryRefresh;
-    await loadGallery().catch(() => {});
-  } finally {
-    galleryBusy = false;
-    renderGalleryControls();
-  }
+  const prompt = $("gallery-prompt").value.trim();
+  if (!profileId || !prompt) return;
+  const count = galleryCount($("gallery-count").value);
+  const savedReferences = referenceSaves;
+  await enqueueGeneration(async () => {
+    try {
+      await savedReferences;
+      await imageActivity.run("generate_gallery_image", {
+        profile_id: profileId, prompt, user_prompt: prompt, count,
+      });
+      await galleryRefresh;
+      await loadGallery();
+    } catch (err) {
+      imageErrorStatus(err);
+      await galleryRefresh;
+      await loadGallery().catch(() => {});
+    }
+  });
 }
 
 function renderProfileSummary() {
@@ -2455,47 +2444,8 @@ async function rollbackToMessage(messageId) {
   }
 }
 
-async function regenerateFromMessage(messageId) {
-  if (!currentChatId || streaming) return;
-  const open = chats.find((item) => item.id === currentChatId);
-  if (chatReadOnly(open, profiles)) return;
-  setStreaming(true);
-  editingMessageId = null;
-  // Another chat may be opened while this reply is still arriving.
-  const chatId = currentChatId;
-  let streamed = "";
-  const onChunk = (chunk) => {
-    streamed += chunk;
-    if (currentChatId !== chatId) return;
-    const current = chats.find((item) => item.id === chatId);
-    if (current) renderMessages(current, streamed);
-  };
-  const chat = chats.find((item) => item.id === chatId);
-  if (chat) {
-    const index = chat.messages.findIndex((message) => message.id === messageId);
-    const keep = index >= 0 && chat.messages[index].role === "assistant" ? index : index + 1;
-    chat.messages = chat.messages.slice(0, Math.max(keep, 0));
-    renderMessages(chat);
-  }
-  let unlisten = [];
-  try {
-    await ensureMemoryEmbedding();
-    unlisten = await listenChatReply(onChunk);
-    await backend.invoke("regenerate_chat_stream", {
-      id: chatId,
-      message_id: messageId,
-      onChunk: backend.preview ? onChunk : undefined,
-      onStatus: backend.preview ? setChatActivity : undefined,
-    });
-    imageActivity.replyCompleted();
-    void reportEmbeddingError();
-    await refreshLibrary();
-  } catch (err) {
-    setStatus(String(err));
-  } finally {
-    setStreaming(false);
-    unlisten.forEach((stop) => stop());
-  }
+function regenerateFromMessage(messageId) {
+  return queueChatReply("regenerate_chat_stream", { message_id: messageId });
 }
 
 function renderCharacter(chat) {
@@ -3181,92 +3131,85 @@ async function reportEmbeddingError() {
   }
 }
 
-async function sendCurrentChat() {
-  if (!currentChatId || streaming) return;
-  const open = chats.find((item) => item.id === currentChatId);
-  if (chatReadOnly(open, profiles)) return;
-  const text = $("chat-message").value;
-  if (!text.trim()) return;
-  const sent = { role: "user", text, created_at: Date.now() };
-  setStreaming(true);
-  $("chat-message").value = "";
+function sendCurrentChat() {
+  const input = $("chat-message");
+  const text = input.value;
+  if (!text.trim() || !canUseChat(currentChatId)) return;
+  input.value = "";
+  chatDrafts.delete(currentChatId);
   composer.fit();
-  // Another chat may be opened while this reply is still arriving.
+  return queueChatReply("send_chat_stream", { text });
+}
+
+function replyCurrentChat() {
+  return queueChatReply("reply_chat_stream");
+}
+
+function canUseChat(id) {
+  const chat = chats.find((item) => item.id === id);
+  return Boolean(chat && !chatReadOnly(chat, profiles));
+}
+
+function queueChatReply(command, args = {}) {
   const chatId = currentChatId;
-  let streamed = "";
-  const chat = chats.find((item) => item.id === chatId);
-  const onChunk = (chunk) => {
-    streamed += chunk;
-    if (currentChatId !== chatId) return;
-    const current = chats.find((item) => item.id === chatId);
-    if (current) renderMessages({ ...current, messages: [...current.messages, sent] }, streamed);
-  };
-  if (chat) {
-    renderMessages({
-      ...chat,
-      messages: [...chat.messages, sent],
-    });
-  }
-  let unlisten = [];
-  try {
-    await ensureMemoryEmbedding();
-    unlisten = await listenChatReply(onChunk);
-    const updated = await backend.invoke("send_chat_stream", {
-      id: chatId,
-      text,
-      onChunk: backend.preview ? onChunk : undefined,
-      onStatus: backend.preview ? setChatActivity : undefined,
-    });
-    imageActivity.replyCompleted();
-    void reportEmbeddingError();
-    await refreshLibrary();
-    const current = chats.find((item) => item.id === updated.id) || updated;
-    if (current.id === currentChatId) renderMessages(current);
-  } catch (err) {
-    if (chatId !== currentChatId) {
-      if (!chatDrafts.has(chatId)) chatDrafts.set(chatId, text);
-    } else if (!$("chat-message").value) {
-      $("chat-message").value = text;
-      composer.fit();
-    }
-    setStatus(String(err));
-  } finally {
-    setStreaming(false);
-    unlisten.forEach((stop) => stop());
+  if (!canUseChat(chatId)) return;
+  return enqueueGeneration(() => runChatReply(chatId, command, args));
+}
+
+function restoreChatDraft(chatId, text) {
+  if (!text) return;
+  if (chatId === currentChatId) {
+    const input = $("chat-message");
+    input.value = [text, input.value].filter(Boolean).join("\n");
+    composer.fit();
+  } else {
+    chatDrafts.set(chatId, [text, chatDrafts.get(chatId)].filter(Boolean).join("\n"));
   }
 }
 
-async function replyCurrentChat() {
-  if (!currentChatId || streaming) return;
-  const open = chats.find((item) => item.id === currentChatId);
-  if (chatReadOnly(open, profiles)) return;
-  setStreaming(true);
-  // Another chat may be opened while this reply is still arriving.
-  const chatId = currentChatId;
+async function runChatReply(chatId, command, args) {
+  const chat = chats.find((item) => item.id === chatId);
+  let messages = chat?.messages || [];
+  if (args.text) {
+    messages = [...messages, { role: "user", text: args.text, created_at: Date.now() }];
+  } else if (args.message_id) {
+    const index = messages.findIndex((message) => message.id === args.message_id);
+    if (index >= 0) messages = messages.slice(0, messages[index].role === "assistant" ? index : index + 1);
+  }
   let streamed = "";
+  const paint = () => {
+    if (chat && currentChatId === chatId) renderMessages({ ...chat, messages }, streamed);
+  };
   const onChunk = (chunk) => {
     streamed += chunk;
-    if (currentChatId !== chatId) return;
-    const current = chats.find((item) => item.id === chatId);
-    if (current) renderMessages(current, streamed);
+    paint();
   };
+  setReplyChat(chatId);
+  if (currentChatId === chatId) editingMessageId = null;
+  paint();
   let unlisten = [];
+  let completed = false;
   try {
     await ensureMemoryEmbedding();
     unlisten = await listenChatReply(onChunk);
-    await backend.invoke("reply_chat_stream", {
+    await backend.invoke(command, {
       id: chatId,
+      ...args,
       onChunk: backend.preview ? onChunk : undefined,
       onStatus: backend.preview ? setChatActivity : undefined,
     });
+    completed = true;
     imageActivity.replyCompleted();
     void reportEmbeddingError();
     await refreshLibrary();
   } catch (err) {
+    if (!completed) restoreChatDraft(chatId, args.text);
+    const current = chats.find((item) => item.id === chatId);
+    if (current && currentChatId === chatId) renderMessages(current);
     setStatus(String(err));
   } finally {
-    setStreaming(false);
     unlisten.forEach((stop) => stop());
+    setReplyChat(null);
   }
 }
 
@@ -3476,8 +3419,32 @@ function imageErrorStatus(err) {
   setStatus(text.includes("image generation stopped") ? t().imageStopped : text);
 }
 
-function withImageActivity(command, args, after) {
-  return imageActivity.run(command, args, after);
+let waitingGenerations = 0;
+let replyStopRequest = null;
+const queueGeneration = createGenerationQueue((count) => {
+  waitingGenerations = count;
+  renderGenerationQueue();
+});
+
+function enqueueGeneration(task) {
+  return queueGeneration(async () => {
+    try {
+      return await task();
+    } finally {
+      await replyStopRequest?.catch(() => {});
+    }
+  });
+}
+
+function renderGenerationQueue() {
+  const notices = notificationsApi();
+  if (waitingGenerations) {
+    notices.setRunning("generation-queue", {
+      text: fill(t().generationQueued, { count: waitingGenerations }),
+    });
+  } else {
+    notices.clearRunning("generation-queue");
+  }
 }
 
 async function previewChatImage() {
@@ -3507,7 +3474,7 @@ async function previewChatImage() {
   dialog.onclose = () => dialog.remove();
   dialog.showModal();
   try {
-    const prompt = await backend.invoke("preview_chat_image", {id});
+    const prompt = await enqueueGeneration(() => dialog.open && backend.invoke("preview_chat_image", { id }));
     if (!dialog.open) return;
     input.disabled = false;
     input.value = prompt;
@@ -3520,14 +3487,15 @@ async function previewChatImage() {
 }
 
 async function requestChatImage(prompt) {
-  if (!currentChatId || streaming) return;
-  const open = chats.find((item) => item.id === currentChatId);
-  if (chatReadOnly(open, profiles)) return;
-  try {
-    await withImageActivity("request_chat_image", { id: currentChatId, prompt:prompt || null }, () => refreshLibrary());
-  } catch (err) {
-    imageErrorStatus(err);
-  }
+  const id = currentChatId;
+  if (!canUseChat(id)) return;
+  await enqueueGeneration(async () => {
+    try {
+      await imageActivity.run("request_chat_image", { id, prompt: prompt || null }, refreshLibrary);
+    } catch (err) {
+      imageErrorStatus(err);
+    }
+  });
 }
 
 async function acceptImage(messageId) {
@@ -3589,7 +3557,10 @@ async function changeAvatar() {
 
 function stopReply() {
   const independent = !backend.preview && imageActivity.hasIndependentImage();
-  return backend.invoke(independent ? "stop_reply_generation" : "stop_generate");
+  replyStopRequest ||= backend.invoke(independent ? "stop_reply_generation" : "stop_generate").finally(() => {
+    replyStopRequest = null;
+  });
+  return replyStopRequest;
 }
 
 let assistant = null;
@@ -3601,12 +3572,8 @@ const assistantHooks = {
     return models.find(m => m.spec.id === id)?.spec.name || id;
   },
   media: (item) => mediaViewerApi().thumbnail(item),
-  busy(value) {
-    streaming = value;
-    const open = chats.find((item) => item.id === currentChatId);
-    $("send-chat").disabled = value || chatReadOnly(open, profiles);
-    pollDownloads(value);
-  },
+  enqueue: enqueueGeneration,
+  busy: pollDownloads,
   before: ensureMemoryEmbedding,
   async listen(onChunk, onStatus) {
     if (backend.preview || !window.__TAURI__?.event) return [];
@@ -3706,6 +3673,7 @@ function bind() {
   avatarPicker.translate();
   speech = createSpeech({
     backend,
+    enqueue: enqueueGeneration,
     copy: t,
     status: setStatus,
     confirm: (text) => confirmChoice(text, "downloads", t().download, "chats", "speech-to-text"),
