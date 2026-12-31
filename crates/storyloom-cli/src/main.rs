@@ -2,31 +2,50 @@ use std::env;
 
 use storyloom_core::hardware::DeviceChoice;
 use storyloom_core::i18n;
+use storyloom_core::{logging, paths::AppPaths};
 use storyloom_core::{GenerateRequest, Runtime, SMOKE_MODEL_ID};
 
 fn main() {
     storyloom_core::scheduler::enable();
-    if let Err(err) = run(env::args().skip(1).collect()) {
+    let args: Vec<_> = env::args().skip(1).collect();
+    let paths = AppPaths::resolve().ok();
+    let command = match args.first().map(String::as_str) {
+        None | Some("--help" | "help") => "help",
+        Some(
+            name @ ("status" | "detect" | "device" | "appearance" | "language" | "runners"
+            | "models" | "generate" | "image" | "audio" | "attach" | "transcribe"
+            | "profiles" | "setups" | "chats" | "memories" | "stop" | "mock" | "smoke"),
+        ) => name,
+        Some(_) => "unknown_command",
+    };
+    let log = paths
+        .as_ref()
+        .map(|paths| logging::Operation::start(paths, "cli", command, Some(&args)));
+    let result = run(&args);
+    if let Some(log) = log {
+        log.finish(&result);
+    }
+    if let Err(err) = result {
         eprintln!("{err}");
         std::process::exit(1);
     }
 }
 
-fn run(args: Vec<String>) -> Result<(), String> {
+fn run(args: &[String]) -> Result<(), String> {
     let runtime = Runtime::open().map_err(|err| err.to_string())?;
     match args.first().map(String::as_str) {
         None | Some("help") | Some("--help") => {
             print_help();
             Ok(())
         }
-        Some("status") => print_json(&runtime.status().map_err(|err| err.to_string())?),
+        Some("status") => write_json(&runtime.status().map_err(|err| err.to_string())?),
         Some("detect") => print_json(&runtime.hardware()),
         Some("device") => {
             let choice = args
                 .get(1)
                 .ok_or_else(|| "usage: storyloom device auto|cpu|gpu".to_string())?;
             let parsed = DeviceChoice::parse(choice).map_err(|err| err.to_string())?;
-            print_json(&runtime.set_device(parsed).map_err(|err| err.to_string())?)
+            write_json(&runtime.set_device(parsed).map_err(|err| err.to_string())?)
         }
         Some("appearance") => {
             let choice = args.get(1).ok_or_else(|| {
@@ -61,11 +80,11 @@ fn run(args: Vec<String>) -> Result<(), String> {
         },
         Some("models") => match args.get(1).map(String::as_str) {
             Some("download") => {
-                if let Some(repo) = flag_value(&args, "--repo") {
+                if let Some(repo) = flag_value(args, "--repo") {
                     eprintln!("{HF_NOTICE}");
                     print_json(
                         &runtime
-                            .download_hub_model(&repo, flag_value(&args, "--file").as_deref())
+                            .download_hub_model(&repo, flag_value(args, "--file").as_deref())
                             .map_err(|err| err.to_string())?,
                     )
                 } else {
@@ -77,12 +96,12 @@ fn run(args: Vec<String>) -> Result<(), String> {
                 }
             }
             Some("search") => {
-                let query = search_query(&args);
+                let query = search_query(args);
                 if query.trim().is_empty() {
                     return Err("usage: storyloom models search <query> [--format gguf|mlx]".into());
                 }
                 eprintln!("{HF_NOTICE}");
-                let format = match flag_value(&args, "--format").as_deref() {
+                let format = match flag_value(args, "--format").as_deref() {
                     Some("gguf") => Some(storyloom_core::ModelFormat::Gguf),
                     Some("mlx") => Some(storyloom_core::ModelFormat::Mlx),
                     Some(other) => return Err(format!("unknown format: {other}")),
@@ -106,11 +125,11 @@ fn run(args: Vec<String>) -> Result<(), String> {
             _ => print_json(&runtime.status().map_err(|err| err.to_string())?.models),
         },
         Some("generate") => {
-            let prompt = flag_value(&args, "--prompt").unwrap_or_else(|| "Hello".into());
+            let prompt = flag_value(args, "--prompt").unwrap_or_else(|| "Hello".into());
             let request = GenerateRequest {
                 prompt,
-                model_id: flag_value(&args, "--model"),
-                image_path: flag_value(&args, "--image"),
+                model_id: flag_value(args, "--model"),
+                image_path: flag_value(args, "--image"),
             };
             if args.iter().any(|arg| arg == "--stream") {
                 let result = runtime
@@ -126,14 +145,14 @@ fn run(args: Vec<String>) -> Result<(), String> {
             }
         }
         Some("image") => {
-            let prompt = flag_value(&args, "--prompt")
+            let prompt = flag_value(args, "--prompt")
                 .unwrap_or_else(|| "a small red apple on a wooden table, photo".into());
             print_json(
                 &runtime
                     .generate_image(storyloom_core::MediaRequest {
                         prompt,
-                        model_id: flag_value(&args, "--model"),
-                        image_path: flag_value(&args, "--image"),
+                        model_id: flag_value(args, "--model"),
+                        image_path: flag_value(args, "--image"),
                         strength: None,
                         negative: None,
                         persona_reference: false,
@@ -143,15 +162,15 @@ fn run(args: Vec<String>) -> Result<(), String> {
             )
         }
         Some("audio") => {
-            let prompt = flag_value(&args, "--text")
-                .or_else(|| flag_value(&args, "--prompt"))
+            let prompt = flag_value(args, "--text")
+                .or_else(|| flag_value(args, "--prompt"))
                 .unwrap_or_else(|| "Hello from local audio generation.".into());
             print_json(
                 &runtime
                     .generate_audio(storyloom_core::MediaRequest {
                         prompt,
                         image_path: None,
-                        model_id: flag_value(&args, "--model"),
+                        model_id: flag_value(args, "--model"),
                         strength: None,
                         negative: None,
                         persona_reference: false,
@@ -161,24 +180,24 @@ fn run(args: Vec<String>) -> Result<(), String> {
             )
         }
         Some("attach") => {
-            let path = flag_value(&args, "--file")
+            let path = flag_value(args, "--file")
                 .ok_or_else(|| "usage: storyloom attach --file <path>".to_string())?;
             print_json(&runtime.attach_file(&path).map_err(|err| err.to_string())?)
         }
         Some("transcribe") => {
-            let path = flag_value(&args, "--file")
+            let path = flag_value(args, "--file")
                 .ok_or_else(|| "usage: storyloom transcribe --file <path>".to_string())?;
             print_json(&runtime.transcribe(&path).map_err(|err| err.to_string())?)
         }
-        Some("profiles") => profiles_command(&runtime, &args),
-        Some("setups") => setups_command(&runtime, &args),
-        Some("chats") => chats_command(&runtime, &args),
-        Some("memories") => memories_command(&runtime, &args),
+        Some("profiles") => profiles_command(&runtime, args),
+        Some("setups") => setups_command(&runtime, args),
+        Some("chats") => chats_command(&runtime, args),
+        Some("memories") => memories_command(&runtime, args),
         Some("stop") => {
             runtime.request_stop().map_err(|err| err.to_string())?;
             print_json(&serde_json::json!({ "stopped": true }))
         }
-        Some("mock") => print_json(&runtime.enable_mocks().map_err(|err| err.to_string())?),
+        Some("mock") => write_json(&runtime.enable_mocks().map_err(|err| err.to_string())?),
         Some("smoke") => print_json(&runtime.prepare_smoke().map_err(|err| err.to_string())?),
         Some(other) => Err(format!("unknown command: {other}")),
     }
@@ -537,6 +556,21 @@ fn search_query(args: &[String]) -> String {
 }
 
 fn print_json<T: serde::Serialize>(value: &T) -> Result<(), String> {
+    write_json(value)?;
+    if let Ok(paths) = AppPaths::resolve() {
+        logging::event(
+            &paths,
+            "cli",
+            "output",
+            logging::LogLevel::Info,
+            "success",
+            Some(value),
+        );
+    }
+    Ok(())
+}
+
+fn write_json<T: serde::Serialize>(value: &T) -> Result<(), String> {
     let text = serde_json::to_string_pretty(value).map_err(|err| err.to_string())?;
     println!("{text}");
     Ok(())

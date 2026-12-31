@@ -171,10 +171,21 @@ impl RuntimeGuard<'_> {
             }
             Ok(result.text)
         };
+        let logged_ask = |prompt: &str, turn: &ChatTurn| {
+            let log = crate::logging::Operation::start(
+                &runtime.paths,
+                "model",
+                "guard",
+                Some((&model.id, prompt, turn)),
+            );
+            let result = ask(prompt, turn);
+            log.finish(&result);
+            result
+        };
         check(&GuardSession {
             family,
             settings,
-            ask: &ask,
+            ask: &logged_ask,
         })
     }
 
@@ -205,7 +216,15 @@ impl RuntimeGuard<'_> {
                 return Err(Error::msg(crate::scheduler::STOPPED));
             }
             if moderation {
-                return media::moderate(paths, &model.id, &turn.content);
+                let log = crate::logging::Operation::start(
+                    paths,
+                    "provider",
+                    "moderation",
+                    Some((&model.id, turn)),
+                );
+                let result = media::moderate(paths, &model.id, &turn.content);
+                log.finish(&result);
+                return result;
             }
             let reply = providers::generate(
                 paths,

@@ -235,6 +235,14 @@ impl Runtime {
         self.safety.check(&screened)?;
         let derived =
             crate::safety::request_real_photo(&self.paths, request) || screened.uses_real_photo();
+        crate::logging::event(
+            &self.paths,
+            "provider",
+            "image",
+            crate::logging::LogLevel::Debug,
+            "dispatch",
+            Some((id, &prompt)),
+        );
         let mut batch = ImageBatch::new(ReferenceReport::default());
         for index in 1..=count {
             image_job::set_count(&self.paths, index, count);

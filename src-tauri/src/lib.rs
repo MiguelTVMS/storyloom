@@ -7,6 +7,7 @@ use std::time::{Duration, Instant};
 use storyloom_core::window_state::{self, Area, Display, Placement, WindowFrame, WindowMode};
 
 use storyloom_core::hardware::DeviceChoice;
+use storyloom_core::logging::{self, LogLevel};
 use storyloom_core::paths::AppPaths;
 use storyloom_core::{
     GenerateRequest, MemoryDraft, ModelFormat, ModelSetupDraft, ProfileDraft, Runtime,
@@ -1775,6 +1776,195 @@ fn close_window(app: &tauri::AppHandle) {
     }
 }
 
+// These commands carry credentials, pairing details, or raw media.
+fn log_desktop_payload(command: &str) -> bool {
+    !matches!(
+        command,
+        "status"
+            | "get_settings"
+            | "save_settings"
+            | "remember_columns"
+            | "remember_window"
+            | "set_device"
+            | "set_last_chat"
+            | "enable_mocks"
+            | "provider_action"
+            | "network_action"
+            | "mcp_access_action"
+            | "upload_gallery_image"
+            | "attach_bytes"
+            | "transcribe_recording"
+    )
+}
+
+#[tauri::command]
+fn log_desktop_reply(command: String, success: bool, detail: Option<serde_json::Value>) {
+    if command != "webview" && !DESKTOP_COMMANDS.contains(&command.as_str()) {
+        return;
+    }
+    if let Ok(paths) = AppPaths::resolve() {
+        if !success || log_desktop_payload(&command) {
+            logging::desktop_reply(
+                &paths,
+                &command,
+                success,
+                if log_desktop_payload(&command) {
+                    detail.as_ref()
+                } else {
+                    None
+                },
+            );
+        }
+    }
+}
+
+macro_rules! desktop_commands {
+    ($($command:ident),* $(,)?) => {
+        const DESKTOP_COMMANDS: &[&str] = &[$(stringify!($command)),*];
+
+        fn desktop_invoke(invoke: tauri::ipc::Invoke<tauri::Wry>) -> bool {
+            let command = invoke.message.command();
+            if command != "log_desktop_reply" && DESKTOP_COMMANDS.contains(&command) {
+                if let Ok(paths) = AppPaths::resolve() {
+                    let detail = match invoke.message.payload() {
+                        tauri::ipc::InvokeBody::Json(value) if log_desktop_payload(command) => {
+                            Some(value)
+                        }
+                        _ => None,
+                    };
+                    logging::desktop_request(&paths, command, detail);
+                }
+            }
+            let handle: fn(tauri::ipc::Invoke<tauri::Wry>) -> bool =
+                tauri::generate_handler![$($command),*, log_desktop_reply];
+            handle(invoke)
+        }
+    };
+}
+
+desktop_commands![
+    status,
+    os_prefers_dark,
+    os_language,
+    machine_stats,
+    set_device,
+    get_settings,
+    save_settings,
+    get_response_settings,
+    save_response_settings,
+    set_last_chat,
+    remember_window,
+    toggle_fullscreen,
+    open_assistant_window,
+    close_assistant_window,
+    focus_main_window,
+    remember_columns,
+    enable_mocks,
+    install_runner,
+    download_model,
+    pause_download,
+    stop_download,
+    cancel_download,
+    resume_download,
+    download_status,
+    list_downloads,
+    delete_download,
+    delete_installed_model,
+    search_models,
+    recommend_models,
+    hub_model,
+    open_readme_link,
+    download_hub_model,
+    install_recommended_model,
+    list_installed_models,
+    generate,
+    generate_stream,
+    generate_image,
+    image_model_layout,
+    use_image_part,
+    use_image_parts,
+    check_image_part,
+    pick_image_part,
+    download_image_part,
+    generate_audio,
+    attach_bytes,
+    transcribe,
+    speech_plan,
+    install_speech_model,
+    transcribe_recording,
+    helper_debug,
+    network_action,
+    mcp_access_action,
+    provider_action,
+    provider_consent,
+    search_type_models,
+    list_profiles,
+    save_profile,
+    set_profile_avatar,
+    set_profile_avatar_from_gallery,
+    link_profile_setup,
+    list_setups,
+    default_compression_prompt,
+    model_context_limit,
+    model_thinking,
+    set_model_thinking,
+    save_setup,
+    copy_setup,
+    delete_setup,
+    copy_profile,
+    delete_profile,
+    list_memories,
+    save_memory,
+    delete_memory,
+    mark_memory_persona,
+    list_memory_banks,
+    create_memory_bank,
+    rename_memory_bank,
+    delete_memory_bank,
+    copy_memory_bank,
+    set_profile_bank,
+    list_bank_memories,
+    save_bank_memory,
+    list_bank_summaries,
+    save_bank_summary,
+    delete_bank_summary,
+    search_history,
+    recommend_embedding_models,
+    embedding_change_warning,
+    memory_embedding_plan,
+    ensure_memory_embedding,
+    embedding_error,
+    pick_files,
+    reindex_embeddings,
+    list_chats,
+    start_chat,
+    rename_chat,
+    delete_chat,
+    send_chat,
+    send_chat_stream,
+    reply_chat_stream,
+    save_chat_conversation,
+    resolved_conversation,
+    preview_chat_image,
+    request_chat_image,
+    accept_chat_image,
+    list_gallery,
+    upload_gallery_image,
+    set_gallery_references,
+    image_reference_reports,
+    delete_gallery_item,
+    generate_gallery_image,
+    edit_message,
+    rollback_chat,
+    branch_chat,
+    regenerate_chat,
+    regenerate_chat_stream,
+    stop_generate,
+    image_generation_status,
+    stop_image_generation,
+    stop_reply_generation
+];
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let previous = std::panic::take_hook();
@@ -1788,6 +1978,14 @@ pub fn run() {
     builder
         .setup(|app| {
             if let Ok(runtime) = Runtime::open() {
+                logging::event(
+                    &runtime.paths,
+                    "desktop",
+                    "application",
+                    LogLevel::Info,
+                    "start",
+                    None::<()>,
+                );
                 // The folders must exist first, so the scope also matches their resolved paths.
                 let _ = runtime.paths.ensure_layout();
                 for dir in window_media_dirs(&runtime.paths) {
@@ -1813,8 +2011,11 @@ pub fn run() {
                 storyloom_core::scheduler::enable();
                 storyloom_core::python_env::enable_desktop();
                 storyloom_core::background::start(&runtime.paths);
-                let _ = storyloom_core::network::resume(&runtime.paths);
-                let _ = storyloom_core::mcp_access::resume(&runtime.paths);
+                let network =
+                    logging::Operation::start(&runtime.paths, "network", "resume", None::<()>);
+                network.finish_metadata(storyloom_core::network::resume(&runtime.paths).is_ok());
+                let mcp = logging::Operation::start(&runtime.paths, "mcp", "resume", None::<()>);
+                mcp.finish_metadata(storyloom_core::mcp_access::resume(&runtime.paths).is_ok());
             }
             Ok(())
         })
@@ -1841,128 +2042,7 @@ pub fn run() {
                 let _ = window.emit("os-theme", matches!(theme, tauri::Theme::Dark));
             }
         })
-        .invoke_handler(tauri::generate_handler![
-            status,
-            os_prefers_dark,
-            os_language,
-            machine_stats,
-            set_device,
-            get_settings,
-            save_settings,
-            get_response_settings,
-            save_response_settings,
-            set_last_chat,
-            remember_window,
-            toggle_fullscreen,
-            open_assistant_window,
-            close_assistant_window,
-            focus_main_window,
-            remember_columns,
-            enable_mocks,
-            install_runner,
-            download_model,
-            pause_download,
-            stop_download,
-            cancel_download,
-            resume_download,
-            download_status,
-            list_downloads,
-            delete_download,
-            delete_installed_model,
-            search_models,
-            recommend_models,
-            hub_model,
-            open_readme_link,
-            download_hub_model,
-            install_recommended_model,
-            list_installed_models,
-            generate,
-            generate_stream,
-            generate_image,
-            image_model_layout,
-            use_image_part,
-            use_image_parts,
-            check_image_part,
-            pick_image_part,
-            download_image_part,
-            generate_audio,
-            attach_bytes,
-            transcribe,
-            speech_plan,
-            install_speech_model,
-            transcribe_recording,
-            helper_debug,
-            network_action,
-            mcp_access_action,
-            provider_action,
-            provider_consent,
-            search_type_models,
-            list_profiles,
-            save_profile,
-            set_profile_avatar,
-            set_profile_avatar_from_gallery,
-            link_profile_setup,
-            list_setups,
-            default_compression_prompt,
-            model_context_limit,
-            model_thinking,
-            set_model_thinking,
-            save_setup,
-            copy_setup,
-            delete_setup,
-            copy_profile,
-            delete_profile,
-            list_memories,
-            save_memory,
-            delete_memory,
-            mark_memory_persona,
-            list_memory_banks,
-            create_memory_bank,
-            rename_memory_bank,
-            delete_memory_bank,
-            copy_memory_bank,
-            set_profile_bank,
-            list_bank_memories,
-            save_bank_memory,
-            list_bank_summaries,
-            save_bank_summary,
-            delete_bank_summary,
-            search_history,
-            recommend_embedding_models,
-            embedding_change_warning,
-            memory_embedding_plan,
-            ensure_memory_embedding,
-            embedding_error,
-            pick_files,
-            reindex_embeddings,
-            list_chats,
-            start_chat,
-            rename_chat,
-            delete_chat,
-            send_chat,
-            send_chat_stream,
-            reply_chat_stream,
-            save_chat_conversation,
-            resolved_conversation,
-            preview_chat_image,
-            request_chat_image,
-            accept_chat_image,
-            list_gallery,
-            upload_gallery_image,
-            set_gallery_references,
-            image_reference_reports,
-            delete_gallery_item,
-            generate_gallery_image,
-            edit_message,
-            rollback_chat,
-            branch_chat,
-            regenerate_chat,
-            regenerate_chat_stream,
-            stop_generate,
-            image_generation_status,
-            stop_image_generation,
-            stop_reply_generation
-        ])
+        .invoke_handler(desktop_invoke)
         .build(tauri::generate_context!())
         .expect("error while running Storyloom")
         .run(|app, event| {
@@ -1975,6 +2055,18 @@ pub fn run() {
                 event,
                 tauri::RunEvent::Exit | tauri::RunEvent::ExitRequested { .. }
             ) {
+                if matches!(event, tauri::RunEvent::Exit) {
+                    if let Ok(paths) = AppPaths::resolve() {
+                        logging::event(
+                            &paths,
+                            "desktop",
+                            "application",
+                            LogLevel::Info,
+                            "exit",
+                            None::<()>,
+                        );
+                    }
+                }
                 close_window(app);
                 storyloom_core::network::shutdown_all();
                 storyloom_core::mcp_access::shutdown_all();

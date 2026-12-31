@@ -389,6 +389,7 @@
   "settings": {
     "artStyle": "O estilo de arte está vazio",
     "memoryInstructions": "As instruções de memória não podem ficar em branco",
+    "logCap": "log_max_mib deve estar entre {min} e {max}",
     "windowSize": "O tamanho da janela é pequeno demais",
     "runtime": "A seleção de runtime está vazia",
     "unknownTheme": "Tema desconhecido: {theme}",

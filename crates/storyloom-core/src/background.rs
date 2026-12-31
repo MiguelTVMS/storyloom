@@ -209,7 +209,14 @@ fn worker() {
             Box::new(crate::runners::StdProcessRunner),
         );
         let mut task = task;
+        let log = crate::logging::Operation::start(
+            &runtime.paths,
+            "background",
+            "memory_update",
+            Some((&task.chat_id, &task.persona_id, &task.model_id)),
+        );
         let result = runtime.run_combined_memory(&mut task);
+        log.finish(&result);
         let mut queue = lock();
         queue.running = None;
         match result {

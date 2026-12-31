@@ -1,5 +1,7 @@
 import { CATALOG, format, MANIFEST, STRINGS } from "./i18n.js";
 
+const LOG_LEVELS = ["error", "warn", "info", "debug", "trace"];
+
 const SETTING_TYPES = {
   device: "string",
   temperature: "number",
@@ -79,6 +81,10 @@ const SETTING_TYPES = {
   brave_search_enabled: "boolean",
   brave_api_key: "string",
   helper_debug: "boolean",
+  logging_enabled: "boolean",
+  log_level: "string",
+  log_disable_privacy: "boolean",
+  log_max_mib: "integer",
   speech_engine: "string",
   speech_language: "string",
   gpu_id: "string",
@@ -133,6 +139,9 @@ export function parseAdvancedSettings(text, copy = STRINGS[MANIFEST.default]) {
       const actual = copy.advancedValues[typeName(value)];
       throw new Error(format(copy.advancedWrongType, { key, expected, actual }));
     }
+  }
+  if (Object.hasOwn(parsed, "log_level") && !LOG_LEVELS.includes(parsed.log_level)) {
+    throw new Error(format(copy.advancedLogLevel, { levels: LOG_LEVELS.join(", ") }));
   }
   return parsed;
 }

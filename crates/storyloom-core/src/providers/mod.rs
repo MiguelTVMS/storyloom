@@ -1359,10 +1359,22 @@ pub fn generate(
         tools,
         cancel,
     };
-    let reply = match kind {
-        Kind::Api => api::generate(paths, preset(owner)?, &job, on_chunk)?,
-        Kind::Cli => cli::generate(paths, cli::tool(owner)?, &job, on_chunk)?,
-    };
+    let log = crate::logging::Operation::start(
+        paths,
+        "provider",
+        "generate",
+        Some((id, &job.turns, tools)),
+    );
+    let result = (|| match kind {
+        Kind::Api => api::generate(paths, preset(owner)?, &job, on_chunk),
+        Kind::Cli => cli::generate(paths, cli::tool(owner)?, &job, on_chunk),
+    })();
+    log.finish(
+        &result
+            .as_ref()
+            .map(|reply| (&reply.text, &reply.calls, reply.stopped)),
+    );
+    let reply = result?;
     if !reply.stopped
         && reply.text.trim().is_empty()
         && reply.calls.as_ref().is_none_or(Vec::is_empty)

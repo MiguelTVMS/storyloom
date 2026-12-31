@@ -389,6 +389,7 @@
   "settings": {
     "artStyle": "art style is empty",
     "memoryInstructions": "memory instructions cannot be blank",
+    "logCap": "log_max_mib must be between {min} and {max}",
     "windowSize": "window size is too small",
     "runtime": "runtime selection is empty",
     "unknownTheme": "unknown theme: {theme}",

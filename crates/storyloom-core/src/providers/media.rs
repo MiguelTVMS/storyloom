@@ -665,6 +665,13 @@ fn vector(value: &Value) -> Option<Vec<f32>> {
 }
 
 pub fn embed(paths: &AppPaths, id: &str, texts: &[String]) -> Result<Vec<Vec<f32>>> {
+    let log = crate::logging::Operation::start(paths, "provider", "embed", Some((id, texts)));
+    let result = embed_inner(paths, id, texts);
+    log.finish(&result);
+    result
+}
+
+fn embed_inner(paths: &AppPaths, id: &str, texts: &[String]) -> Result<Vec<Vec<f32>>> {
     let (preset, model) = owner(paths, id, "embedding")?;
     super::consent::require(paths, id, super::consent::Purpose::Embedding)?;
     let mut vectors = Vec::with_capacity(texts.len());

@@ -1038,6 +1038,7 @@
   "searchBothFormats": "GGUF e MLX",
   "advancedInvalid": "O JSON das configurações avançadas é inválido: {detail}",
   "advancedNotObject": "O JSON das configurações avançadas precisa ser um objeto.",
+  "advancedLogLevel": "Escolha um destes valores para log_level: {levels}.",
   "advancedWrongType": "O valor \"{key}\" das configurações avançadas precisa ser {expected}, não {actual}.",
   "advancedTypes": {
     "string": "um texto",

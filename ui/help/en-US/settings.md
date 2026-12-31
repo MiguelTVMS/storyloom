@@ -221,6 +221,16 @@ Edit advanced values only when you know the key. Window size, window position, a
 
 The notice that a conversation may be stored when a model or provider runs outside this machine is in Help, under Disclaimers. Settings does not show that notice.
 
+### Local logs {#local-logs}
+
+Storyloom writes diagnostics for the desktop, command line, MCP tools, and background work in the `logs` folder of its data directory. Each line in `storyloom.jsonl` is a JSON record. With privacy enabled, records describe operations and their status without recording their contents.
+
+`log_level` controls which events are recorded. `error` records failures. `warn` adds warnings such as a fallback to local processing. `info` adds routine operations, `debug` adds internal steps such as preparing model inputs, and `trace` adds frequent checks such as download progress polling. The privacy setting applies at every level. Increasing the level keeps private content hidden unless you explicitly disable log privacy.
+
+Edit the logging keys in Advanced JSON and save. Set `log_disable_privacy` to `true` to record private diagnostic content. The files are plaintext and can contain entire conversations and assembled prompts. Handle them like your private story data. Credential-bearing operations and raw media are excluded from content capture. Records larger than 1 MiB keep their diagnostic metadata and omit the payload.
+
+`log_max_mib` is shared between `storyloom.jsonl` and `storyloom.previous.jsonl`. Rotation replaces the previous file with the active one. A lower cap takes effect on the next write. Turning privacy back on or stopping logging affects new records. Existing files remain on disk until rotation or manual deletion.
+
 ### Image prompt templates {#image-prompt-templates}
 
 Image prompt templates are the wording the app adds around an image request. They live in the `image_prompts` object of advanced JSON, and each one starts with the app's default wording. They cover scenes made from reference photos, art style, photograph style and negative prompts, the profile's written appearance, and chat scene images.

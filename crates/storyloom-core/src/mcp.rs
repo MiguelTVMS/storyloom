@@ -610,6 +610,39 @@ pub(crate) fn pending_confirmation(
 }
 
 pub fn call(runtime: &Runtime, name: &str, arguments: &Value, confirmed: bool) -> Result<String> {
+    let operation = if is_tool(name) { name } else { "unknown_tool" };
+    let sensitive = matches!(
+        name,
+        "save_settings"
+            | "configure_provider"
+            | "set_mcp_access"
+            | "network_status"
+            | "set_model_sharing"
+            | "rename_machine"
+            | "allow_machine"
+            | "confirm_machine"
+            | "reject_machine"
+            | "revoke_machine"
+            | "refresh_machines"
+            | "set_speech_machine"
+            | "stop_network_job"
+    );
+    let log = crate::logging::Operation::start(
+        &runtime.paths,
+        "mcp",
+        operation,
+        (!sensitive && is_tool(name)).then_some(arguments),
+    );
+    let result = call_inner(runtime, name, arguments, confirmed);
+    if sensitive {
+        log.finish_metadata(result.is_ok());
+    } else {
+        log.finish(&result);
+    }
+    result
+}
+
+fn call_inner(runtime: &Runtime, name: &str, arguments: &Value, confirmed: bool) -> Result<String> {
     if needs_confirmation(name) && !confirmed {
         let detail = pending_confirmation(runtime, name, arguments)?;
         return Ok(helper::confirmation_text(name, &detail, Locale::default()));
@@ -692,6 +725,9 @@ fn merge_into(base: &Value, change: &mut Value) {
 
 fn public_settings(settings: Settings) -> Result<Value> {
     let mut shown = value(settings)?;
+    if let Some(fields) = shown.as_object_mut() {
+        fields.retain(|key, _| !crate::logging::is_setting(key));
+    }
     if shown["brave_api_key"]
         .as_str()
         .is_some_and(|key| !key.is_empty())
@@ -1118,10 +1154,9 @@ fn dispatch(runtime: &Runtime, name: &str, arguments: &Value) -> Result<Value> {
                 return Err(Error::msg("give the real brave_api_key"));
             }
             if let Some(changes) = arguments.as_object() {
-                if let Some(key) = changes
-                    .keys()
-                    .find(|key| current.get(key.as_str()).is_none())
-                {
+                if let Some(key) = changes.keys().find(|key| {
+                    crate::logging::is_setting(key) || current.get(key.as_str()).is_none()
+                }) {
                     return Err(Error::msg(format!("unknown setting: {key}")));
                 }
             }

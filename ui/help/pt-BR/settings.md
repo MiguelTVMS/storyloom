@@ -221,6 +221,16 @@ Edite valores avançados só quando souber a chave. O tamanho da janela, a posi�
 
 O aviso de que uma conversa pode ficar armazenada quando um modelo ou provedor roda fora desta máquina está na Ajuda, em Avisos legais. Configurações não mostra esse aviso.
 
+### Logs locais {#local-logs}
+
+O Storyloom grava diagnósticos do aplicativo desktop, da linha de comando, das ferramentas MCP e das tarefas em segundo plano na pasta `logs` do diretório de dados. Cada linha de `storyloom.jsonl` é um registro JSON. Com a privacidade ativada, os registros mostram as operações e seu estado sem gravar seu conteúdo.
+
+`log_level` controla quais eventos são registrados. `error` registra falhas. `warn` acrescenta avisos, como quando o processamento volta para este computador. `info` inclui operações rotineiras, `debug` inclui etapas internas, como a preparação de dados para o modelo, e `trace` inclui verificações frequentes, como consultas sobre o progresso dos downloads. A configuração de privacidade vale para todos os níveis. Aumentar o nível mantém o conteúdo privado oculto enquanto a privacidade dos logs estiver ativada.
+
+Edite as chaves de log no JSON avançado e salve. Use `log_disable_privacy` com o valor `true` para incluir conteúdo privado. Os arquivos são de texto simples e podem conter conversas inteiras e prompts completos. Trate-os como dados privados das suas histórias. Operações que contêm credenciais e dados brutos de mídia ficam fora da captura de conteúdo. Registros maiores que 1 MiB preservam os metadados de diagnóstico e omitem o conteúdo.
+
+`log_max_mib` é dividido entre `storyloom.jsonl` e `storyloom.previous.jsonl`. A rotação substitui o arquivo anterior pelo ativo. Um limite menor passa a valer na próxima gravação. Reativar a privacidade ou parar a gravação afeta os novos registros. Os arquivos existentes permanecem no disco até a rotação ou a exclusão manual.
+
 ### Modelos de prompt de imagem {#image-prompt-templates}
 
 Os modelos de prompt de imagem são o texto que o aplicativo acrescenta a um pedido de imagem. Eles ficam no objeto `image_prompts` do JSON avançado, e cada um começa com o texto padrão do aplicativo. Eles cobrem as cenas feitas com fotos de referência, o estilo de arte, o estilo de fotografia e os prompts negativos, a aparência escrita do perfil e as imagens de cena das conversas.

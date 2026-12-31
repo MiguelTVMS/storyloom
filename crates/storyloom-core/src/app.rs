@@ -934,6 +934,13 @@ impl Runtime {
     }
 
     fn generate_with_image(&self, request: GenerateRequest) -> Result<GenerateResult> {
+        let log = crate::logging::Operation::start(&self.paths, "model", "vision", Some(&request));
+        let result = self.generate_with_image_inner(request);
+        log.finish(&result);
+        result
+    }
+
+    fn generate_with_image_inner(&self, request: GenerateRequest) -> Result<GenerateResult> {
         self.paths.ensure_layout()?;
         let base = self.vision_settings(request.model_id.as_deref())?;
         if request
@@ -1018,6 +1025,25 @@ impl Runtime {
     }
 
     fn generate_chat_status<F, S>(
+        &self,
+        request: GenerateRequest,
+        settings: Settings,
+        turns: &[crate::chats::ChatTurn],
+        on_chunk: F,
+        on_status: S,
+    ) -> Result<GenerateResult>
+    where
+        F: FnMut(&str) -> Result<()>,
+        S: FnMut(&str) -> Result<()>,
+    {
+        let log =
+            crate::logging::Operation::start(&self.paths, "model", "chat", Some((&request, turns)));
+        let result = self.generate_chat_status_inner(request, settings, turns, on_chunk, on_status);
+        log.finish(&result);
+        result
+    }
+
+    fn generate_chat_status_inner<F, S>(
         &self,
         request: GenerateRequest,
         settings: Settings,
@@ -1161,6 +1187,25 @@ impl Runtime {
         chat: &mut crate::tool_chat::ToolChat,
         on_status: &mut dyn FnMut(&str) -> Result<()>,
     ) -> Result<crate::tool_chat::ToolReply> {
+        let log = crate::logging::Operation::start(
+            &self.paths,
+            "model",
+            "tools",
+            Some((model_id, prompt, &*chat)),
+        );
+        let result = self.generate_tools_inner(model_id, settings, prompt, chat, on_status);
+        log.finish(&result);
+        result
+    }
+
+    fn generate_tools_inner(
+        &self,
+        model_id: &str,
+        settings: Settings,
+        prompt: &str,
+        chat: &mut crate::tool_chat::ToolChat,
+        on_status: &mut dyn FnMut(&str) -> Result<()>,
+    ) -> Result<crate::tool_chat::ToolReply> {
         self.paths.ensure_layout()?;
         let request = GenerateRequest {
             prompt: prompt.to_string(),
@@ -1255,6 +1300,23 @@ impl Runtime {
     }
 
     fn generate_stream_status<F, S>(
+        &self,
+        request: GenerateRequest,
+        settings: Settings,
+        on_chunk: F,
+        on_status: S,
+    ) -> Result<GenerateResult>
+    where
+        F: FnMut(&str) -> Result<()>,
+        S: FnMut(&str) -> Result<()>,
+    {
+        let log = crate::logging::Operation::start(&self.paths, "model", "text", Some(&request));
+        let result = self.generate_stream_status_inner(request, settings, on_chunk, on_status);
+        log.finish(&result);
+        result
+    }
+
+    fn generate_stream_status_inner<F, S>(
         &self,
         request: GenerateRequest,
         settings: Settings,
@@ -1547,6 +1609,25 @@ impl Runtime {
 
     /// Makes images one at a time and hands each one to `finished` as soon as it is ready.
     fn generate_images(
+        &self,
+        request: MediaRequest,
+        given: Option<Settings>,
+        subject: Subject<'_>,
+        count: u32,
+        finished: &mut dyn FnMut(&MediaResult) -> Result<()>,
+    ) -> Result<ImageBatch> {
+        let log = crate::logging::Operation::start(
+            &self.paths,
+            "model",
+            "image",
+            Some((&request, count)),
+        );
+        let result = self.generate_images_inner(request, given, subject, count, finished);
+        log.finish(&result.as_ref().map(|batch| &batch.images));
+        result
+    }
+
+    fn generate_images_inner(
         &self,
         mut request: MediaRequest,
         given: Option<Settings>,
@@ -2034,6 +2115,13 @@ impl Runtime {
     }
 
     pub fn generate_audio(&self, request: MediaRequest) -> Result<MediaResult> {
+        let log = crate::logging::Operation::start(&self.paths, "model", "audio", Some(&request));
+        let result = self.generate_audio_inner(request);
+        log.finish(&result);
+        result
+    }
+
+    fn generate_audio_inner(&self, request: MediaRequest) -> Result<MediaResult> {
         self.paths.ensure_layout()?;
         let model_id = match request.model_id {
             Some(id) => id,
@@ -2155,6 +2243,13 @@ impl Runtime {
     }
 
     pub fn transcribe(&self, path: &str) -> Result<SpeechResult> {
+        let log = crate::logging::Operation::start(&self.paths, "model", "transcribe", Some(path));
+        let result = self.transcribe_inner(path);
+        log.finish(&result);
+        result
+    }
+
+    fn transcribe_inner(&self, path: &str) -> Result<SpeechResult> {
         let clip = std::path::Path::new(path);
         if let Some(result) =
             self.routed_speech(&|| crate::network::jobs::JobFile::read(clip), clip)
@@ -2179,6 +2274,18 @@ impl Runtime {
     }
 
     pub fn transcribe_recording(&self, data: &[u8]) -> Result<SpeechResult> {
+        let log = crate::logging::Operation::start(
+            &self.paths,
+            "model",
+            "transcribe_recording",
+            Some(data.len()),
+        );
+        let result = self.transcribe_recording_inner(data);
+        log.finish(&result);
+        result
+    }
+
+    fn transcribe_recording_inner(&self, data: &[u8]) -> Result<SpeechResult> {
         let recording = self.paths.outputs_dir().join("speech-recording.wav");
         let file = || {
             if data.len() < 44 || !data.starts_with(b"RIFF") {

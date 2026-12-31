@@ -29,6 +29,7 @@ pub mod image_layout;
 pub use safety::image_mark;
 pub mod image_prompts;
 pub mod links;
+pub mod logging;
 pub mod machine_stats;
 pub mod mcp;
 pub mod mcp_access;

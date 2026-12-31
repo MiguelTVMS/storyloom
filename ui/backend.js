@@ -185,6 +185,10 @@ function previewState() {
       brave_search_enabled: false,
       brave_api_key: "",
       helper_debug: false,
+      logging_enabled: true,
+      log_level: "info",
+      log_disable_privacy: false,
+      log_max_mib: 16,
       speech_engine: "auto",
       speech_language: "auto",
       ...RECOMMENDED_DEFAULTS,
@@ -1596,18 +1600,44 @@ export function tauriArgs(args) {
   );
 }
 
-export function createTauriBackend(tauri) {
+export function createTauriBackend(tauri, globalObject) {
+  let includeContent = false;
+  const report = (command, success, detail) => {
+    void Promise.resolve().then(() => tauri.core.invoke("log_desktop_reply", { command, success, detail })).catch(() => {});
+  };
+  globalObject?.addEventListener?.("error", (event) => {
+    report("webview", false, includeContent ? event.message : null);
+  });
+  globalObject?.addEventListener?.("unhandledrejection", (event) => {
+    report("webview", false, includeContent ? String(event.reason) : null);
+  });
   return {
     preview: false,
-    invoke(cmd, args) {
-      return tauri.core.invoke(cmd, tauriArgs(args));
+    async invoke(cmd, args) {
+      try {
+        const value = await tauri.core.invoke(cmd, tauriArgs(args));
+        if (cmd === "get_settings" || cmd === "save_settings") {
+          includeContent = value?.logging_enabled === true && value?.log_disable_privacy === true;
+        } else if (includeContent && !CREDENTIAL_REPLIES.has(cmd)) {
+          report(cmd, true, value ?? null);
+        }
+        return value;
+      } catch (error) {
+        report(cmd, false, includeContent && !CREDENTIAL_REPLIES.has(cmd) ? String(error) : null);
+        throw error;
+      }
     },
   };
 }
 
+const CREDENTIAL_REPLIES = new Set([
+  "provider_action", "network_action", "mcp_access_action", "status", "get_settings", "save_settings",
+  "remember_window", "remember_columns", "set_last_chat", "set_device", "enable_mocks",
+]);
+
 export function createBackend(globalObject) {
   if (globalObject && globalObject.__TAURI__ && globalObject.__TAURI__.core) {
-    return createTauriBackend(globalObject.__TAURI__);
+    return createTauriBackend(globalObject.__TAURI__, globalObject);
   }
   const fresh = /[?&]fresh=1\b/.test(globalObject?.location?.search || "");
   return createPreviewBackend({ fresh });

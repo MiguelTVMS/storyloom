@@ -3,6 +3,7 @@ use serde::{Deserialize, Serialize};
 use crate::error::{Error, Result};
 use crate::hardware::DeviceChoice;
 use crate::i18n::{self, Locale};
+use crate::logging::LogLevel;
 use crate::paths::AppPaths;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -179,6 +180,14 @@ pub struct Settings {
     /// Shows the helper persona, chat, and memory for debugging in Advanced settings.
     #[serde(default)]
     pub helper_debug: bool,
+    #[serde(default = "crate::logging::enabled_by_default")]
+    pub logging_enabled: bool,
+    #[serde(default)]
+    pub log_level: LogLevel,
+    #[serde(default)]
+    pub log_disable_privacy: bool,
+    #[serde(default = "crate::logging::default_log_max_mib")]
+    pub log_max_mib: u32,
     /// `auto` uses the OS speech service when present. `os` or `local` forces one engine.
     #[serde(default = "default_speech_engine")]
     pub speech_engine: String,
@@ -708,6 +717,10 @@ impl Default for Settings {
             brave_search_enabled: false,
             brave_api_key: String::new(),
             helper_debug: false,
+            logging_enabled: crate::logging::enabled_by_default(),
+            log_level: LogLevel::default(),
+            log_disable_privacy: false,
+            log_max_mib: crate::logging::default_log_max_mib(),
             speech_engine: default_speech_engine(),
             speech_language: default_speech_engine(),
             gpu_id: String::new(),
@@ -815,6 +828,14 @@ impl Settings {
     }
 
     pub fn validate(&self) -> Result<()> {
+        if !(crate::logging::MIN_LOG_MIB..=crate::logging::MAX_LOG_MIB).contains(&self.log_max_mib)
+        {
+            return Err(Error::msg(format!(
+                "log_max_mib must be between {} and {}",
+                crate::logging::MIN_LOG_MIB,
+                crate::logging::MAX_LOG_MIB,
+            )));
+        }
         if let Some(kind) = self
             .cleared_model_types
             .iter()

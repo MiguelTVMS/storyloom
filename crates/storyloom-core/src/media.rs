@@ -203,6 +203,14 @@ pub(crate) fn generate_image_checked(
             .with_paths(paths),
         )?;
     }
+    crate::logging::event(
+        paths,
+        "model",
+        "image",
+        crate::logging::LogLevel::Debug,
+        "dispatch",
+        Some((&model.id, &runner_prompt, negative)),
+    );
     let real_photo = derived || screened.uses_real_photo();
     ensure_files(runner, model)?;
     if let Some(path) = init_image {

@@ -507,6 +507,15 @@ fn fell_back(paths: &AppPaths, kind: JobKind, machine: &str, busy: bool) {
             busy,
         },
     ));
+    drop(state);
+    crate::logging::event(
+        paths,
+        "network",
+        "route_fallback",
+        crate::logging::LogLevel::Warn,
+        if busy { "busy" } else { "unavailable" },
+        Some((kind, machine)),
+    );
 }
 
 /// Records that a kind of work stays here because its chosen computer cannot take it.

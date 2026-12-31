@@ -446,6 +446,14 @@ fn begin(paths: &AppPaths, id: &str, spec: Option<ModelSpec>) -> Result<Download
     *guard = Some(job);
     drop(guard);
     persist_running(paths);
+    crate::logging::event(
+        paths,
+        "core",
+        "download",
+        crate::logging::LogLevel::Info,
+        "start",
+        Some(id),
+    );
     Ok(control)
 }
 
@@ -507,6 +515,19 @@ fn settle(paths: &AppPaths, outcome: std::result::Result<u64, String>) {
         job_record(job)
     };
     if let Some(record) = record {
+        let phase = match record.state.as_str() {
+            "complete" => "success",
+            "paused" => "paused",
+            "stopped" => "stopped",
+            "cancelled" => "cancelled",
+            _ => "error",
+        };
+        let level = if phase == "error" {
+            crate::logging::LogLevel::Error
+        } else {
+            crate::logging::LogLevel::Info
+        };
+        crate::logging::event(paths, "core", "download", level, phase, Some(&record));
         remember(record);
         save_history(paths);
     }

@@ -350,6 +350,20 @@ pub(crate) fn execute(
     machine: &str,
     job: JobRequest,
 ) -> Result<()> {
+    let log = crate::logging::Operation::start(
+        &service.paths,
+        "network",
+        "shared_job",
+        Some((
+            &job.kind,
+            &job.model_id,
+            &job.prompt,
+            &job.negative,
+            &job.turns,
+            &job.texts,
+            &job.tool_chat,
+        )),
+    );
     let Channel {
         mut reader, writer, ..
     } = channel;
@@ -445,6 +459,14 @@ pub(crate) fn execute(
         let _ = handle.join();
     }
     service.end_job(id, "done");
+    log.finish(&result.as_ref().map(|output| {
+        (
+            &output.text,
+            &output.tool_calls,
+            output.stopped,
+            &output.generation,
+        )
+    }));
     if !service.alive() {
         return Ok(());
     }

@@ -109,6 +109,19 @@ pub struct WebResult {
 
 /// Searches every active provider, or only `only` when given.
 pub fn search(host: &Host, settings: &Settings, query: &str, only: Option<&str>) -> Result<Value> {
+    let log =
+        crate::logging::Operation::start(host.paths, "core", "web_search", Some((query, only)));
+    let result = search_inner(host, settings, query, only);
+    log.finish(&result);
+    result
+}
+
+fn search_inner(
+    host: &Host,
+    settings: &Settings,
+    query: &str,
+    only: Option<&str>,
+) -> Result<Value> {
     if !settings.web_search_enabled {
         return Ok(json!("Web search is off. Turn it on in [Settings](storyloom://settings/search/web_search_enabled)."));
     }

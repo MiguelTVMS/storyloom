@@ -758,6 +758,19 @@ fn run_onnx(
     options: &EmbedOptions,
     texts: &[String],
 ) -> Result<Vec<Vec<f32>>> {
+    let log =
+        crate::logging::Operation::start(paths, "model", "embed_onnx", Some((&model.id, texts)));
+    let result = run_onnx_inner(paths, model, options, texts);
+    log.finish(&result);
+    result
+}
+
+fn run_onnx_inner(
+    paths: &AppPaths,
+    model: &InstalledModel,
+    options: &EmbedOptions,
+    texts: &[String],
+) -> Result<Vec<Vec<f32>>> {
     if texts.is_empty() {
         return Ok(Vec::new());
     }
@@ -843,6 +856,19 @@ impl Embedder for GgufEmbedder {
 }
 
 fn embed_gguf(
+    paths: &AppPaths,
+    model: &InstalledModel,
+    pooling: &str,
+    texts: &[String],
+) -> Result<Vec<Vec<f32>>> {
+    let log =
+        crate::logging::Operation::start(paths, "model", "embed_gguf", Some((&model.id, texts)));
+    let result = embed_gguf_inner(paths, model, pooling, texts);
+    log.finish(&result);
+    result
+}
+
+fn embed_gguf_inner(
     paths: &AppPaths,
     model: &InstalledModel,
     pooling: &str,

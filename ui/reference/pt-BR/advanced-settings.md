@@ -67,6 +67,10 @@ A ação de formatar organiza um JSON válido em linhas legíveis. Não é poss�
 | `brave_search_enabled` | boolean | `false` | Usa o Brave Search na busca na web. Fica desligado até ser ligado, mesmo com uma chave salva. |
 | `brave_api_key` | string | `""` | Chave do Brave Search que o assistente de Configuração usa quando `brave_search_enabled` é `true`. |
 | `helper_debug` | boolean | `false` | Mostra a persona, o chat e a memória ocultos do assistente de Configuração na área Avançado, para depuração. |
+| `logging_enabled` | boolean | `true` | Grava diagnósticos locais do aplicativo. Use `false` para interromper a gravação de novos registros. |
+| `log_level` | string | `"info"` | Define o nível de detalhe dos logs. Use `error`, `warn`, `info`, `debug` ou `trace`. Cada nível inclui os anteriores. |
+| `log_disable_privacy` | boolean | `false` | Inclui conteúdo privado nos logs, como prompts, respostas, transcrições, texto das memórias, consultas, caminhos de arquivos e erros detalhados. |
+| `log_max_mib` | integer | `16` | Limita o tamanho total dos dois arquivos de log em MiB. Use um número inteiro de 2 a 1024. O arquivo ativo é rotacionado quando o próximo registro ultrapassaria metade desse valor. |
 | `speech_engine` | string | `"auto"` | Mecanismo de fala para texto: `auto` usa o sistema operacional e recorre ao modelo local se for preciso, `os` usa só o sistema operacional, `local` usa só o modelo local. |
 | `speech_language` | string | `"auto"` | Idioma da fala para texto e do texto para fala: `auto` segue o idioma do aplicativo, `en-US` usa inglês, `pt-BR` usa português do Brasil. |
 | `conversation_chosen` | boolean | `false` | Verdadeiro depois que um modelo de Conversa foi escolhido. Enquanto for falso, a configuração de Conversa começa na etapa de origem do modelo. |
@@ -141,3 +145,13 @@ Inválido, porque `max_tokens` precisa ser um inteiro:
   "max_tokens": "many"
 }
 ```
+
+## Logs locais
+
+O Storyloom grava diagnósticos do aplicativo desktop, da linha de comando, das ferramentas MCP e das tarefas em segundo plano na pasta `logs` do diretório de dados. Cada linha de `storyloom.jsonl` é um registro JSON. Com a privacidade ativada, os registros mostram as operações e seu estado sem gravar seu conteúdo.
+
+`log_level` controla quais eventos são registrados. `error` registra falhas. `warn` acrescenta avisos, como quando o processamento volta para este computador. `info` inclui operações rotineiras, `debug` inclui etapas internas, como a preparação de dados para o modelo, e `trace` inclui verificações frequentes, como consultas sobre o progresso dos downloads. A configuração de privacidade vale para todos os níveis. Aumentar o nível mantém o conteúdo privado oculto enquanto a privacidade dos logs estiver ativada.
+
+Edite as chaves de log no JSON avançado e salve. Use `log_disable_privacy` com o valor `true` para incluir conteúdo privado. Os arquivos são de texto simples e podem conter conversas inteiras e prompts completos. Trate-os como dados privados das suas histórias. Operações que contêm credenciais e dados brutos de mídia ficam fora da captura de conteúdo. Registros maiores que 1 MiB preservam os metadados de diagnóstico e omitem o conteúdo.
+
+`log_max_mib` é dividido entre `storyloom.jsonl` e `storyloom.previous.jsonl`. A rotação substitui o arquivo anterior pelo ativo. Um limite menor passa a valer na próxima gravação. Reativar a privacidade ou parar a gravação afeta os novos registros. Os arquivos existentes permanecem no disco até a rotação ou a exclusão manual.

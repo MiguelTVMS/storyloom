@@ -128,6 +128,9 @@ describe("settings form", () => {
     assert.throws(() => parseAdvancedSettings("[]"));
     assert.throws(() => parseAdvancedSettings("{"), /invalid/);
     assert.throws(() => parseAdvancedSettings('{"max_tokens":"many"}'), /max_tokens/);
+    assert.equal(parseAdvancedSettings('{"log_level":"trace"}').log_level, "trace");
+    assert.throws(() => parseAdvancedSettings('{"log_level":1}'), /log_level/);
+    assert.throws(() => parseAdvancedSettings('{"log_level":"verbose"}'), /log_level.*error, warn, info, debug, trace/);
     assert.throws(() => parseAdvancedSettings('{"scene_descriptions":"yes"}'), /scene_descriptions/);
     assert.equal(parseAdvancedSettings('{"last_chat_id":null}').last_chat_id, null);
     assert.equal(parseAdvancedSettings('{"window_x":null}').window_x, null);
@@ -646,6 +649,47 @@ describe("preview backend", () => {
     assert.deepEqual(await echo.invoke("edit_message", { id: "c1", message_id: "m1", text: "Hi" }), { id: "c1", messageId: "m1", text: "Hi" });
     assert.deepEqual(tauriArgs({ draft: { chat_id: "c1" } }), { draft: { chat_id: "c1" } });
     assert.equal(tauriArgs(undefined), undefined);
+  });
+
+  test("desktop logging sends private replies only after opting in", async () => {
+    const records = [];
+    let privateLogs = false;
+    const backend = createBackend({ __TAURI__: { core: { async invoke(command, args) {
+      switch (command) {
+        case "get_settings":
+        case "save_settings":
+          return { logging_enabled: true, log_disable_privacy: privateLogs };
+        case "generate":
+          return { text: "private reply" };
+        case "provider_action":
+          return { token: "provider-token" };
+        case "log_desktop_reply":
+          records.push(args);
+          return;
+        default:
+          throw new Error("private failure");
+      }
+    } } } });
+
+    await backend.invoke("get_settings");
+    assert.deepEqual(await backend.invoke("generate"), { text: "private reply" });
+    await assert.rejects(backend.invoke("send_chat"), /private failure/);
+    assert.deepEqual(records, [{ command: "send_chat", success: false, detail: null }]);
+
+    privateLogs = true;
+    await backend.invoke("save_settings");
+    await backend.invoke("generate");
+    await backend.invoke("provider_action");
+    await assert.rejects(backend.invoke("send_chat"), /private failure/);
+    assert.deepEqual(records.slice(1), [
+      { command: "generate", success: true, detail: { text: "private reply" } },
+      { command: "send_chat", success: false, detail: "Error: private failure" },
+    ]);
+
+    privateLogs = false;
+    await backend.invoke("save_settings");
+    await backend.invoke("generate");
+    assert.equal(records.length, 3);
   });
 });
 

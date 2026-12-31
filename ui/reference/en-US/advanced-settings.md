@@ -67,6 +67,10 @@ The format action pretty-prints valid JSON. Save is blocked when the text is not
 | `brave_search_enabled` | boolean | `false` | Uses Brave Search for web search. Stays off until turned on, even with a saved key. |
 | `brave_api_key` | string | `""` | Brave Search key the Setup helper uses when `brave_search_enabled` is `true`. |
 | `helper_debug` | boolean | `false` | Shows the hidden Setup helper persona, chat, and memory in the Advanced area for debugging. |
+| `logging_enabled` | boolean | `true` | Writes local application diagnostics. Set to `false` to stop writing new diagnostic records. |
+| `log_level` | string | `"info"` | Chooses how much activity to log. Use `error`, `warn`, `info`, `debug`, or `trace`. Each level includes the levels before it. |
+| `log_disable_privacy` | boolean | `false` | Includes private content in the logs, such as prompts, replies, transcripts, memory text, search queries, file paths, and detailed errors. |
+| `log_max_mib` | integer | `16` | Caps both log files together in MiB. Use a whole number from 2 to 1024. The active file rotates when the next record would exceed half of this value. |
 | `speech_engine` | string | `"auto"` | Speech-to-text engine: `auto` uses the operating system and falls back to the local model, `os` uses only the operating system, `local` uses only the local model. |
 | `speech_language` | string | `"auto"` | Language for speech to text and text to speech: `auto` follows the app language, `en-US` uses English, `pt-BR` uses Brazilian Portuguese. |
 | `conversation_chosen` | boolean | `false` | True once a Conversation model was chosen. While false, Conversation setup starts at the model source step. |
@@ -141,3 +145,13 @@ Invalid, because `max_tokens` must be an integer:
   "max_tokens": "many"
 }
 ```
+
+## Local logs
+
+Storyloom writes diagnostics for the desktop, command line, MCP tools, and background work in the `logs` folder of its data directory. Each line in `storyloom.jsonl` is a JSON record. With privacy enabled, records describe operations and their status without recording their contents.
+
+`log_level` controls which events are recorded. `error` records failures. `warn` adds warnings such as a fallback to local processing. `info` adds routine operations, `debug` adds internal steps such as preparing model inputs, and `trace` adds frequent checks such as download progress polling. The privacy setting applies at every level. Increasing the level keeps private content hidden unless you explicitly disable log privacy.
+
+Edit the logging keys in Advanced JSON and save. Set `log_disable_privacy` to `true` to record private diagnostic content. The files are plaintext and can contain entire conversations and assembled prompts. Handle them like your private story data. Credential-bearing operations and raw media are excluded from content capture. Records larger than 1 MiB keep their diagnostic metadata and omit the payload.
+
+`log_max_mib` is shared between `storyloom.jsonl` and `storyloom.previous.jsonl`. Rotation replaces the previous file with the active one. A lower cap takes effect on the next write. Turning privacy back on or stopping logging affects new records. Existing files remain on disk until rotation or manual deletion.
